@@ -32,6 +32,7 @@ must land first.
 | FUNC-13 | Manual reset of the current car's learned data | Open |
 | FUNC-15 | Configurable timer catalogue | Open |
 | BUG-3 | HUD freezes after menus/loading screens | Open |
+| BUG-4 | Redline shift point from a partly learned power curve | Open |
 | DATA-6 | Verify tire temperature ranges | Open |
 | UI-11 | Show the selected tire compound | Open |
 | UI-12 – UI-16 | Tray icon, hide when FH6 not focused, settings window, layout mode, themes | Open |
@@ -305,14 +306,18 @@ must land first.
   - **Status:** In review (issue #22, PR #23).
   - The curve was max-hold per bucket: a grip spike or a detune stayed in
     the curve and the shift points forever. PR #23 records full-throttle
-    samples only, shows the median of each bucket's last five samples,
-    skips boost build-up after long lifts, and bridges unsampled buckets.
-  - Review notes (2026-12-20): five samples per bucket is a fraction of a
-    second of data, so the median filters one- or two-frame glitches, not
-    a spike that lasts a whole pass. Samples during a gear change
-    (clutch in or power cut at full throttle) are not excluded yet; the
-    gear-ratio tracker already gates on `Clutch`. The power-curve grid is
-    rebuilt on every curve version, i.e. every full-throttle frame.
+    samples only, skips boost build-up after long lifts, and bridges
+    unsampled buckets.
+  - Each bucket shows the median of its last five **passes** (a pass is one
+    stay of the engine in the bucket, valued at the median of its samples).
+    The first version took the median of the last five samples, a fraction
+    of a second at 60 Hz, so a spike lasting a whole pass still took over;
+    now it is outvoted, and a real change takes over after three passes.
+  - Samples with the clutch pressed, in reverse or neutral, and for 150 ms
+    after a gear change (power cut at full throttle) are skipped.
+  - The power band is drawn on its own layer and redrawn only when its range
+    changes; the axis grid rebuilds only when the axes change (it used to
+    rebuild on every full-throttle frame).
 
 - [x] **FUNC-12 — Make shift-point learning visible** *(S, from TODO.md, wave 2)*
   - **Status:** Implemented, not merged (branch `feat/determined-maxwell-uu039o`).
@@ -373,10 +378,12 @@ must land first.
 - [x] **FEAT-1 — Laps panel** *(M)*
   - **Status:** Open.
   - Current, last, and best lap from `CurrentLap`, `LastLap`, `BestLap`,
-    plus `LapNumber` and `RacePosition`. Live delta to the best lap by
-    storing the best lap's time per meter of `DistanceTraveled` (distance
-    since lap start) and comparing at the same distance. Hidden outside
-    races, where the lap fields are 0.
+    plus `LapNumber` and `RacePosition`. Live delta to the best lap:
+    `DistanceTraveled` is total distance, so save its value when
+    `LapNumber` changes and use the lap distance (`DistanceTraveled` minus
+    that value). Store the best lap's time per meter of lap distance and
+    compare at the same lap distance. Hidden outside races, where the lap
+    fields are 0.
 
 - [x] **FEAT-2 — Grip panel** *(M)*
   - **Status:** Open.
@@ -527,7 +534,8 @@ must land first.
 
 Wave 2 (2026-12-20), proposed order:
 
-1. **Finish in-flight work:** FUNC-11 + UI-10 (PR #23), FUNC-12, BUG-3.
+1. **Finish in-flight work:** FUNC-11 + UI-10 (PR #23), FUNC-12, BUG-3,
+   BUG-4.
 2. **Quick wins:** FUNC-13, UI-11, UI-12, UI-13, FEAT-5, FEAT-6.
 3. **New panels:** FEAT-1 (laps), FEAT-2 + FEAT-3 (grip, under/oversteer),
    FEAT-4 (suspension).
@@ -559,6 +567,21 @@ Wave 2 (2026-12-20), proposed order:
     (`2ca5fbf`); crash and render-stall diagnostics (`cdc3210`) and a
     reentrancy guard for presentation repairs (`954a8cf`) were added. Not
     confirmed fixed: check `hud.log` after the next freeze.
+
+- [x] **BUG-4 — Redline shift point from a partly learned power curve** *(wave 2)*
+  - **Status:** Open.
+  - **Symptom:** before the curve covers the upper rev range (e.g. only
+    sampled up to 4000 RPM), the advisor reports a shift point at the
+    redline for gears whose ratios are known, instead of "still learning".
+  - **Cause:** `ShiftPointAdvisor.ComputeShiftRpm` scans from the power peak
+    to the redline and skips RPMs where the current gear has no power data
+    (`continue`). If no crossover is found it returns the redline ("no
+    crossover: redline is optimal"), even when most of the scanned range
+    was never sampled. The peak itself is only the highest sampled bucket,
+    so with a partial curve it sits at the edge of the data.
+  - **Fix idea:** return null (learning) unless the curve covers the range
+    from the peak to the redline (or to the crossover found), allowing small
+    bridged gaps. Found while writing the FUNC-12 tests.
 
 - [x] **BUG — "Moving" redline zone in the rev bar** *(2026-08-07)*
   - **Symptom:** the red revlimiter band "moves left into the blue current
