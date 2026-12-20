@@ -27,7 +27,6 @@ must land first.
 
 | ID | Item | Status |
 | --- | --- | --- |
-| FUNC-11 + UI-10 | Live power curve, power band, axis markers (issue #22) | In review: PR #23 |
 | FUNC-12 | Visible shift-point learning | Implemented, not merged |
 | FUNC-13 | Manual reset of the current car's learned data | Open |
 | FUNC-15 | Configurable timer catalogue | Open |
@@ -140,8 +139,7 @@ must land first.
     and moved by dragging; position, scale, and visibility persist in
     `config.json`.
 
-- [x] **UI-10 — Power curve axis markers** *(S, from TODO.md)*
-  - **Status:** In review (PR #23, together with FUNC-11).
+- [x] **UI-10 — Power curve axis markers** *(S, from TODO.md, done in PR #23)*
   - RPM and PS grid lines with labels behind the power curve, so a
     statement like "max power between 5750 and 6250 RPM" can be read off
     the panel. PR #23 also shades the 95% power band.
@@ -302,19 +300,21 @@ must land first.
     `--port=N`, invalid/out-of-range values ignored); the simulator already
     supported `--port`.
 
-- [x] **FUNC-11 — Continually adjust power curve and shift advice** *(M, from TODO.md)*
-  - **Status:** In review (issue #22, PR #23).
+- [x] **FUNC-11 — Continually adjust power curve and shift advice** *(M, from TODO.md, done in PR #23, issue #22)*
   - The curve was max-hold per bucket: a grip spike or a detune stayed in
     the curve and the shift points forever. PR #23 records full-throttle
     samples only, skips boost build-up after long lifts, and bridges
     unsampled buckets.
   - Each bucket shows the median of its last five **passes** (a pass is one
-    stay of the engine in the bucket, valued at the median of its samples).
+    visit of the bucket per gear and full-throttle run, valued at the median
+    of its samples; bouncing across a bucket edge stays one pass).
     The first version took the median of the last five samples, a fraction
     of a second at 60 Hz, so a spike lasting a whole pass still took over;
     now it is outvoted, and a real change takes over after three passes.
   - Samples with the clutch pressed, in reverse or neutral, and for 150 ms
     after a gear change (power cut at full throttle) are skipped.
+    A short lift keeps the boost wait in progress; a long lift, even with
+    the clutch held, starts a new one.
   - The power band is drawn on its own layer and redrawn only when its range
     changes; the axis grid rebuilds only when the axes change (it used to
     rebuild on every full-throttle frame).
@@ -534,7 +534,7 @@ must land first.
 
 Wave 2 (2026-12-20), proposed order:
 
-1. **Finish in-flight work:** FUNC-11 + UI-10 (PR #23), FUNC-12, BUG-3,
+1. **Finish in-flight work:** FUNC-11 + UI-10 (PR #23, merged), FUNC-12, BUG-3,
    BUG-4.
 2. **Quick wins:** FUNC-13, UI-11, UI-12, UI-13, FEAT-5, FEAT-6.
 3. **New panels:** FEAT-1 (laps), FEAT-2 + FEAT-3 (grip, under/oversteer),

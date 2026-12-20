@@ -280,9 +280,8 @@ public sealed class ShiftPointAdvisor
 
         // Before the power peak, power still rises with RPM, so a crossover is
         // impossible there — scan from the peak toward redline. Stop at the
-        // last sampled bucket: past it the curve is unknown, and interpolating
-        // toward the empty buckets would look like falling power (a fake
-        // crossover right at the edge of the data).
+        // last sampled bucket: past it the curve is unknown, so "no crossover"
+        // there means "no data", not "redline is optimal".
         int lastSampled = LastSampledBucket();
         if (lastSampled < 0)
         {
