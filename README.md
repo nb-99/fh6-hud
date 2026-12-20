@@ -155,6 +155,8 @@ on build — edit the copy in the output folder to affect a published build):
 | `DebugLog` | `false` | Write packet, render, state, panel, and exception diagnostics to `hud.log` |
 | `TireCompound` | `Rally` | Compound preset used for the optimal temp range |
 | `TireOptMinC` / `TireOptMaxC` | `72` / `90` | Manual optimal range override (°C) |
+| `HideWhenGameNotFocused` | `true` | Hide all panels while another app is in front of the running game (the HUD's own windows count as the game) |
+| `GameProcessNames` | `["ForzaHorizon6"]` | Process names (without `.exe`) treated as the game for `HideWhenGameNotFocused` |
 | `Panels` | *layout below* | Per-panel positions: `X`/`Y` are fractions of the work area (0–1), `Anchor` is the panel corner/edge those fractions refer to (`TopLeft`, `TopRight`, `BottomLeft`, `BottomRight`, `TopCenter`, `BottomCenter`, `Center`) |
 
 Default panel layout:

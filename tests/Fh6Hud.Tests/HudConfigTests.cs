@@ -219,6 +219,42 @@ public class HudConfigTests : IDisposable
         Assert.Null(reloaded.Panels[PanelKeys.Speedo].IdleHideSeconds);
     }
 
+    [Fact]
+    public void Load_MissingFile_HidesWhenGameNotFocusedForFh6()
+    {
+        var config = HudConfig.Load(PathFor("focus-defaults.json"));
+
+        Assert.True(config.HideWhenGameNotFocused);
+        Assert.Equal(["ForzaHorizon6"], config.GameProcessNames);
+    }
+
+    [Fact]
+    public void Load_LegacyConfigWithoutFocusFields_UsesDefaults()
+    {
+        var path = PathFor("focus-legacy.json");
+        File.WriteAllText(path, """{"Port": 45000, "GameProcessNames": null}""");
+
+        var config = HudConfig.Load(path);
+
+        Assert.True(config.HideWhenGameNotFocused);
+        Assert.Equal(["ForzaHorizon6"], config.GameProcessNames);
+    }
+
+    [Fact]
+    public void Save_RoundTripsFocusSettings()
+    {
+        var path = PathFor("focus-roundtrip.json");
+        var config = HudConfig.Load(path);
+        config.HideWhenGameNotFocused = false;
+        config.GameProcessNames = ["ForzaHorizon6", "ForzaHorizon6Beta"];
+
+        config.Save(path);
+
+        var reloaded = HudConfig.Load(path);
+        Assert.False(reloaded.HideWhenGameNotFocused);
+        Assert.Equal(["ForzaHorizon6", "ForzaHorizon6Beta"], reloaded.GameProcessNames);
+    }
+
     [Theory]
     [InlineData(null, 10.0, 10.0)]
     [InlineData(2.0, 10.0, 2.0)]

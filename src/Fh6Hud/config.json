@@ -5,6 +5,8 @@
     "TireOptMinC": 72.0,
     "TireOptMaxC": 90.0,
     "IdleHideSeconds": 10.0,
+    "HideWhenGameNotFocused": true,
+    "GameProcessNames": [ "ForzaHorizon6" ],
     "Panels": {
         "Tires": { "X": 0.2, "Y": 0.8, "Anchor": "BottomLeft", "Scale": 1.0, "Hidden": false, "AutoHide": false, "IdleHideSeconds": 2.0 },
         "Engine": { "X": 0.8, "Y": 0.8, "Anchor": "BottomRight", "Scale": 1.0, "Hidden": false, "AutoHide": false },
