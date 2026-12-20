@@ -406,12 +406,15 @@ must land first.
     tuning aid for spring and ride-height changes.
 
 - [x] **FEAT-5 — Car info chip** *(S)*
-  - **Status:** Done. The gear chip shows class and PI next to the gear;
-    mapping in `CarInfo` (D, C, B, A, S1, S2, R, X; the letters between
-    D = 0 and X = 7 are `[SRC]`). Drivetrain skipped to keep the chip small.
-  - Class and PI ("S1 845") from `CarClass` and `CarPerformanceIndex`,
-    optionally drivetrain. Extend the gear chip in the speed panel rather
-    than adding a panel.
+  - **Status:** Done, then moved. The first version put class and PI next to
+    the gear, which read as noise there. The car info now lives in the status
+    panel ("S1 845 · AWD · 8 CYL" while live), which was cleaned up at the
+    same time: the static "FH6 // TELEMETRY" title and "DATA OUT | 60 HZ"
+    footer are gone, the dot plus the car info replace "UDP n | LIVE", the
+    port shows only while waiting for the first packet, and the hint line
+    appears only for click-through, a taken hotkey, or an invalid config.
+  - Mapping in `CarInfo` (D, C, B, A, S1, S2, R, X; the letters between
+    D = 0 and X = 7 are `[SRC]`; drivetrain 0/1/2 = FWD/RWD/AWD per spec).
 
 - [x] **FEAT-6 — Gearing info** *(S)*
   - **Status:** Open.

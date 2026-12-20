@@ -17,23 +17,12 @@
                     Padding="9,5"
                     VerticalAlignment="Bottom"
                     Margin="0,0,10,4">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock x:Name="GearText"
-                               Text="--"
-                               FontFamily="{StaticResource DigitFont}"
-                               FontSize="20"
-                               FontWeight="Bold"
-                               Foreground="{StaticResource AccentBrush}"/>
-                    <TextBlock x:Name="CarInfoText"
-                               Text=""
-                               Visibility="Collapsed"
-                               FontFamily="{StaticResource DigitFont}"
-                               FontSize="12"
-                               FontWeight="Bold"
-                               Foreground="{StaticResource SecondaryBrush}"
-                               VerticalAlignment="Bottom"
-                               Margin="8,0,0,3"/>
-                </StackPanel>
+                <TextBlock x:Name="GearText"
+                           Text="--"
+                           FontFamily="{StaticResource DigitFont}"
+                           FontSize="20"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource AccentBrush}"/>
             </Border>
             <TextBlock x:Name="SpeedText"
                        Text="--"

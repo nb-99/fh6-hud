@@ -7,42 +7,29 @@
             BorderBrush="{StaticResource PanelBorderBrush}"
             BorderThickness="1"
             CornerRadius="11"
-            Padding="14,10"
-            MinWidth="380">
+            Padding="14,8">
         <StackPanel>
-            <Grid>
-                <StackPanel VerticalAlignment="Top">
-                    <TextBlock Text="FH6 // TELEMETRY"
-                               Foreground="{StaticResource AccentBrush}"
-                               FontSize="13"
-                               FontWeight="Bold"/>
-                </StackPanel>
-
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Ellipse x:Name="StatusDot"
-                             Width="8"
-                             Height="8"
-                             Fill="{StaticResource HotBrush}"
-                             Margin="0,0,7,0"/>
-                    <TextBlock x:Name="StatusText"
-                               Text="WAITING FOR TELEMETRY"
-                               Foreground="{StaticResource MutedBrush}"
-                               FontSize="11"
-                               FontWeight="SemiBold"/>
-                </StackPanel>
-            </Grid>
-
-            <Grid Margin="0,8,0,0">
-                <TextBlock x:Name="FooterLeft"
-                           Text="DATA OUT  |  60 HZ"
+            <StackPanel Orientation="Horizontal">
+                <Ellipse x:Name="StatusDot"
+                         Width="8"
+                         Height="8"
+                         Fill="{StaticResource HotBrush}"
+                         VerticalAlignment="Center"
+                         Margin="0,0,8,0"/>
+                <TextBlock x:Name="StatusText"
+                           Text="WAITING FOR TELEMETRY"
                            Foreground="{StaticResource MutedBrush}"
-                           FontSize="11"/>
-                <TextBlock x:Name="ClickThroughHint"
-                           Text="CTRL+ALT+H  CLICK-THROUGH"
-                           HorizontalAlignment="Right"
-                           Foreground="{StaticResource MutedBrush}"
-                           FontSize="11"/>
-            </Grid>
+                           FontSize="13"
+                           FontWeight="Bold"
+                           VerticalAlignment="Center"/>
+            </StackPanel>
+
+            <TextBlock x:Name="HintText"
+                       Text=""
+                       Visibility="Collapsed"
+                       Foreground="{StaticResource MutedBrush}"
+                       FontSize="11"
+                       Margin="0,4,0,0"/>
         </StackPanel>
     </Border>
 </fh6:PanelWindow>

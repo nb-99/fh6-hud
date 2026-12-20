@@ -49,6 +49,8 @@ interval timers, engine/power data, and shift cues over the game window.
   bucket), plus current and max power in PS with the estimated RPM at peak
   power.
 - **Speed** — large current-speed readout and a 0–300 km/h progress bar.
+- **Status** — connection state, and while live the car's class, PI,
+  drivetrain, and cylinder count (e.g. "S1 845 · AWD · 8 CYL").
 - **Overlay behavior** — transparent, frameless, always-on-top panels, each
   draggable, and one hotkey (`Ctrl+Alt+H`) away from full click-through so
   nothing blocks the game. Right-click any panel for the context menu (tire

@@ -1,60 +1,109 @@
+using System.Windows;
 using System.Windows.Media;
 using Fh6Hud.Telemetry;
 
 namespace Fh6Hud.Panels;
 
 /// <summary>
-/// Title, connection status, and footer hints. Unlike the content panels this
-/// one stays visible when there is no live data (it is the no-data chip and
-/// keeps the right-click menu reachable).
+/// Connection status and general car info. While live it shows the car
+/// ("S1 845 · AWD · 8 CYL"); otherwise the reason there is no data. A hint
+/// line appears only when it matters: click-through on, hotkey taken, or an
+/// invalid config. Unlike the content panels this one stays visible when
+/// there is no live data (it is the no-data chip and keeps the right-click
+/// menu reachable).
 /// </summary>
 public partial class StatusPanel : PanelWindow
 {
-    private readonly SolidColorBrush _okBrush;
-    private readonly SolidColorBrush _hotBrush;
+    private const string Separator = "  ·  ";
+
+    private readonly Brush _okBrush;
+    private readonly Brush _hotBrush;
+    private readonly Brush _textBrush;
+    private readonly Brush _mutedBrush;
 
     public StatusPanel(HudState state)
         : base(state, PanelKeys.Status)
     {
         InitializeComponent();
 
-        _okBrush = (SolidColorBrush)FindResource("OkBrush");
-        _hotBrush = (SolidColorBrush)FindResource("HotBrush");
-
-        if (State.Config.LoadFailed)
-        {
-            FooterLeft.Text = "CONFIG INVALID  |  USING DEFAULTS";
-        }
+        _okBrush = (Brush)FindResource("OkBrush");
+        _hotBrush = (Brush)FindResource("HotBrush");
+        _textBrush = (Brush)FindResource("TextBrush");
+        _mutedBrush = (Brush)FindResource("MutedBrush");
     }
 
     protected override bool HideWhenNoData => false;
 
     protected override bool CanHide => false;
 
-    protected override void Render(Fh6Packet packet) => UpdateChrome();
+    protected override void Render(Fh6Packet packet)
+    {
+        string carInfo = CarInfo.Format(
+            packet.CarClass, packet.CarPerformanceIndex, packet.DrivetrainType, packet.NumCylinders);
+        UpdateChrome(carInfo.Length > 0 ? carInfo : "LIVE");
+    }
 
-    protected override void RenderNoData() => UpdateChrome();
+    protected override void RenderNoData() => UpdateChrome(liveText: null);
 
-    private void UpdateChrome()
+    private void UpdateChrome(string? liveText)
     {
         if (State.ListenerError is { } error)
         {
-            StatusDot.Fill = _hotBrush;
-            SetText(StatusText, error);
+            SetStatus(_hotBrush, _mutedBrush, error);
         }
-        else if (State.Live)
+        else if (State.Live && liveText is not null)
         {
-            StatusDot.Fill = _okBrush;
-            SetText(StatusText, $"UDP {State.Listener?.Port}  |  LIVE");
+            SetStatus(_okBrush, _textBrush, liveText);
         }
         else
         {
-            StatusDot.Fill = _hotBrush;
-            SetText(StatusText, State.NoDataMessage);
+            string message = State.Latest is null && State.Listener is { } listener
+                ? $"{State.NoDataMessage}{Separator}UDP {listener.Port}"
+                : State.NoDataMessage;
+            SetStatus(_hotBrush, _mutedBrush, message);
         }
 
-        SetText(ClickThroughHint, !HotkeyAvailable
-            ? "CTRL+ALT+H  UNAVAILABLE"
-            : ClickThrough ? "CTRL+ALT+H  TO RESTORE" : "CTRL+ALT+H  CLICK-THROUGH");
+        UpdateHint();
+    }
+
+    private void SetStatus(Brush dot, Brush text, string message)
+    {
+        if (!ReferenceEquals(StatusDot.Fill, dot))
+        {
+            StatusDot.Fill = dot;
+        }
+
+        if (!ReferenceEquals(StatusText.Foreground, text))
+        {
+            StatusText.Foreground = text;
+        }
+
+        SetText(StatusText, message);
+    }
+
+    private void UpdateHint()
+    {
+        var hints = new List<string>(2);
+        if (State.Config.LoadFailed)
+        {
+            hints.Add("CONFIG INVALID, USING DEFAULTS");
+        }
+
+        if (!HotkeyAvailable)
+        {
+            hints.Add("CTRL+ALT+H UNAVAILABLE");
+        }
+        else if (ClickThrough)
+        {
+            hints.Add("CTRL+ALT+H TO RESTORE");
+        }
+
+        string hint = string.Join(Separator, hints);
+        SetText(HintText, hint);
+        var visibility = hint.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        if (HintText.Visibility != visibility)
+        {
+            HintText.Visibility = visibility;
+        }
     }
 }

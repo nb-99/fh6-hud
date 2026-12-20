@@ -78,7 +78,7 @@ public sealed class HudState : IDisposable
     public bool GameFocused { get; set; } = true;
 
     /// <summary>Reason the HUD is not live, for the status panel.</summary>
-    public string NoDataMessage { get; private set; } = "FH6 // NO DATA";
+    public string NoDataMessage { get; private set; } = "WAITING FOR TELEMETRY";
 
     /// <summary>
     /// Loads the config and starts the UDP listener.
@@ -112,9 +112,9 @@ public sealed class HudState : IDisposable
         var packet = Latest;
         bool stale = (DateTime.UtcNow - LastPacketAtUtc).TotalSeconds > StaleAfterSeconds;
         bool live = packet is not null && !stale && packet.IsRaceOn != 0;
-        string noDataMessage = packet is not null && !stale && packet.IsRaceOn == 0
-            ? "FH6 // IN MENU"
-            : "FH6 // NO DATA";
+        string noDataMessage = packet is null
+            ? "WAITING FOR TELEMETRY"
+            : !stale && packet.IsRaceOn == 0 ? "IN MENU" : "NO DATA";
         bool liveChanged = live != Live;
         bool noDataMessageChanged = !live && !string.Equals(noDataMessage, NoDataMessage, StringComparison.Ordinal);
 
