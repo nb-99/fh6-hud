@@ -37,6 +37,12 @@ public sealed class ShiftPointAdvisor
     /// </summary>
     private const float DownshiftSafetyMarginRpm = 400f;
 
+    /// <summary>
+    /// Share of the rev range at the top that must have power data before the
+    /// redline counts as a proven shift point (no crossover found).
+    /// </summary>
+    private const float RedlineCoverageFraction = 0.05f;
+
     private readonly PowerCurveTracker _curve;
     private readonly GearRatioTracker _ratios;
     private readonly Dictionary<int, float> _shiftRpmByGear = new();
@@ -233,8 +239,17 @@ public sealed class ShiftPointAdvisor
         }
 
         // Before the power peak, power still rises with RPM, so a crossover is
-        // impossible there — scan from the peak toward redline.
-        for (float rpm = Math.Max(peakRpm, PowerCurveTracker.BucketRpm); rpm <= maxRpm; rpm += StepRpm)
+        // impossible there — scan from the peak toward redline. Stop at the
+        // last sampled bucket: past it the curve is unknown, so "no crossover"
+        // there means "no data", not "redline is optimal".
+        int lastSampled = LastSampledBucket();
+        if (lastSampled < 0)
+        {
+            return null;
+        }
+
+        float scanEndRpm = Math.Min(maxRpm, lastSampled * PowerCurveTracker.BucketRpm);
+        for (float rpm = Math.Max(peakRpm, PowerCurveTracker.BucketRpm); rpm <= scanEndRpm; rpm += StepRpm)
         {
             float powerNow = PowerAt(rpm);
             if (powerNow <= 0f)
@@ -259,11 +274,30 @@ public sealed class ShiftPointAdvisor
             }
         }
 
-        return maxRpm; // no crossover: redline is optimal for this gear
+        // No crossover: redline is optimal for this gear, but only if the curve
+        // was actually sampled up to near the redline. Otherwise the scan
+        // skipped the unknown range and "no crossover" means "no data yet".
+        float sampledTopRpm = (lastSampled + 1) * PowerCurveTracker.BucketRpm;
+        return sampledTopRpm >= maxRpm * (1f - RedlineCoverageFraction) ? maxRpm : null;
     }
 
     /// <summary>Power at an RPM across unsampled gaps; 0 where the curve has no data.</summary>
     private float PowerAt(float rpm) => _curve.PowerAt(rpm);
+
+    /// <summary>Index of the highest bucket with power data, or -1 when the curve is empty.</summary>
+    private int LastSampledBucket()
+    {
+        var buckets = _curve.Buckets;
+        for (int i = buckets.Count - 1; i >= 0; i--)
+        {
+            if (buckets[i] > 0f)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
 
     private float PeakPowerRpm()
     {

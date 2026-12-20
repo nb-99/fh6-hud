@@ -62,6 +62,41 @@ public class ShiftPointAdvisorTests
     }
 
     [Fact]
+    public void NoCrossover_WithCurveEndingWellBelowRedline_HasNoShiftPoint()
+    {
+        // Flat top sampled only to 6000 of 7000 RPM: no crossover in the data,
+        // but the top of the range is unknown, so no redline fallback yet.
+        var curve = new PowerCurveTracker();
+        curve.Configure(MaxRpm);
+        for (float rpm = 25f; rpm <= 6000f; rpm += 25f)
+        {
+            curve.AddSample(rpm, Math.Min(rpm * 60f, 300_000f));
+        }
+
+        var advisor = new ShiftPointAdvisor(curve, RatiosWithGear1And2());
+        advisor.Recalculate(MaxRpm);
+
+        Assert.Null(advisor.GetShiftRpm(1));
+    }
+
+    [Fact]
+    public void NoCrossover_WithCurveNearRedline_ShiftsAtRedline()
+    {
+        // Sampled to 6700 RPM (top 5% of 7000 starts at 6650): close enough.
+        var curve = new PowerCurveTracker();
+        curve.Configure(MaxRpm);
+        for (float rpm = 25f; rpm <= 6700f; rpm += 25f)
+        {
+            curve.AddSample(rpm, Math.Min(rpm * 60f, 300_000f));
+        }
+
+        var advisor = new ShiftPointAdvisor(curve, RatiosWithGear1And2());
+        advisor.Recalculate(MaxRpm);
+
+        Assert.Equal(MaxRpm, advisor.GetShiftRpm(1));
+    }
+
+    [Fact]
     public void NoCrossover_ShiftAtRedline()
     {
         // Flat top: power never falls after the peak, so redline is optimal.
