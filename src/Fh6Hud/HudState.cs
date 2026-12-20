@@ -23,7 +23,11 @@ public sealed class HudState : IDisposable
 
     public HudState()
     {
-        ShiftAdvisor = new ShiftPointAdvisor(PowerCurve, GearRatios);
+        LearnedDataActions =
+        [
+            new HudMenuAction("Reset power curve (this car)", ResetPowerCurve),
+            new HudMenuAction("Reset learned shift data", ResetLearnedShiftData),
+        ];
     }
 
     public HudConfig Config { get; private set; } = null!;
@@ -43,11 +47,20 @@ public sealed class HudState : IDisposable
 
     public DateTime LastPacketAtUtc { get; private set; } = DateTime.MinValue;
 
-    public PowerCurveTracker PowerCurve { get; } = new();
+    /// <summary>Power curve, gear ratios and shift points learned for the current car.</summary>
+    public LearnedCarData Learned { get; } = new();
 
-    public GearRatioTracker GearRatios { get; } = new();
+    public PowerCurveTracker PowerCurve => Learned.PowerCurve;
 
-    public ShiftPointAdvisor ShiftAdvisor { get; }
+    public GearRatioTracker GearRatios => Learned.GearRatios;
+
+    public ShiftPointAdvisor ShiftAdvisor => Learned.ShiftAdvisor;
+
+    /// <summary>
+    /// Manual resets of the learned car data, as UI-agnostic commands so the
+    /// panel context menu (and later a tray menu) can list them.
+    /// </summary>
+    public IReadOnlyList<HudMenuAction> LearnedDataActions { get; }
 
     public SpeedIntervalTimer Timer0To100 { get; } = new(3f, 100f);
 
@@ -122,9 +135,7 @@ public sealed class HudState : IDisposable
         if (packet!.CarOrdinal != _lastCarOrdinal)
         {
             _lastCarOrdinal = packet.CarOrdinal;
-            PowerCurve.Reset();
-            GearRatios.Reset();
-            ShiftAdvisor.ResetLatch();
+            Learned.ResetAll();
         }
 
         PowerCurve.Configure(packet.EngineMaxRpm);
@@ -159,6 +170,20 @@ public sealed class HudState : IDisposable
         Timer0To100.ResetAll();
         Timer100To200.ResetAll();
         Timer200To300.ResetAll();
+    }
+
+    /// <summary>Clears the current car's power curve (e.g. after an engine tune).</summary>
+    public void ResetPowerCurve()
+    {
+        Learned.ResetPowerCurve();
+        HudLog.Info("learned data reset: power curve");
+    }
+
+    /// <summary>Clears the current car's power curve, gear ratios and shift advice.</summary>
+    public void ResetLearnedShiftData()
+    {
+        Learned.ResetAll();
+        HudLog.Info("learned data reset: power curve, gear ratios, shift advice");
     }
 
     private void OnPacketReceived(object? sender, Fh6Packet packet)

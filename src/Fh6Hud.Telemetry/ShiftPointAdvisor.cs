@@ -126,11 +126,25 @@ public sealed class ShiftPointAdvisor
         return _latched;
     }
 
-    /// <summary>Drops the latch; learned data is kept (used on car switch).</summary>
+    /// <summary>Drops the latches; learned data and cached shift points are kept.</summary>
     public void ResetLatch()
     {
         _latched = false;
         _downLatched = false;
+    }
+
+    /// <summary>
+    /// Drops the latches and the cached per-gear shift points, so no advice
+    /// derived from cleared learned data survives until the next
+    /// <see cref="Recalculate"/> (used by a manual reset of learned data).
+    /// </summary>
+    public void Reset()
+    {
+        ResetLatch();
+        _shiftRpmByGear.Clear();
+        _computedCurveVersion = -1;
+        _computedRatioVersion = -1;
+        _computedMaxRpm = -1f;
     }
 
     /// <summary>

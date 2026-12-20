@@ -712,6 +712,11 @@ public abstract class PanelWindow : Window
         reset.Click += (_, _) => State.ResetTimers();
         menu.Items.Add(reset);
 
+        foreach (var action in State.LearnedDataActions)
+        {
+            menu.Items.Add(ToMenuItem(action));
+        }
+
         var clickThrough = new MenuItem { Header = "Click-through (pass input to game)" };
         clickThrough.Click += (_, _) => ToggleClickThroughAll();
         menu.Items.Add(clickThrough);
@@ -748,6 +753,13 @@ public abstract class PanelWindow : Window
         menu.Items.Add(quit);
 
         return menu;
+    }
+
+    private static MenuItem ToMenuItem(HudMenuAction action)
+    {
+        var item = new MenuItem { Header = action.Header };
+        item.Click += (_, _) => action.Execute();
+        return item;
     }
 
     private void SyncCompoundChecks(MenuItem compoundMenu)

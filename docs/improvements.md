@@ -27,7 +27,6 @@ must land first.
 
 | ID | Item | Status |
 | --- | --- | --- |
-| FUNC-13 | Manual reset of the current car's learned data | Open |
 | FUNC-15 | Configurable timer catalogue | Open |
 | BUG-3 | HUD freezes after menus/loading screens | Open |
 | DATA-6 | Verify tire temperature ranges | Open |
@@ -325,7 +324,11 @@ must land first.
     "SHIFT LEARNING" is enough.
 
 - [x] **FUNC-13 — Manually reset the current car's learned data** *(S, wave 2)*
-  - **Status:** Open.
+  - Done: two panel context-menu items, "Reset power curve (this car)" and
+    "Reset learned shift data". `LearnedCarData` (telemetry library) owns the
+    power curve, gear ratios and shift advisor and is the one reset path, also
+    used on a `CarOrdinal` change. The commands are `HudMenuAction`s on
+    `HudState`, so a tray menu (UI-12) can list them as well.
   - Context-menu (and later tray) item "Reset power curve (this car)" that
     clears the power curve, and "Reset learned shift data" that also clears
     the gear ratios and the advisor latch. Wanted regardless of FUNC-14:
