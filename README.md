@@ -221,10 +221,13 @@ docs/fh6-data-out.md        official FH6 Data Out spec snapshot
   compound you select.
 - **Power curve is empty** — it fills in live while you drive at full throttle.
   After a long lift, the first second of renewed throttle is not recorded while
-  boost builds; a gear change does not wait. Each 100 RPM bucket shows the median
-  of its last five full-throttle readings, so a single spike or dip at a shift
-  does not show up as a dip in the curve, while a real change such as a detune
-  takes over within a few passes. The curve resets when you switch cars.
+  boost builds; a gear change does not wait. Readings with the clutch pressed,
+  in neutral or reverse, and in the first 150 ms after a gear change (power cut)
+  are skipped. Each 100 RPM bucket shows the median of its last five passes
+  (a pass is one stay of the engine in that bucket, valued at the median of its
+  readings), so a spike, even one lasting a whole pull, does not bend the
+  curve, while a real change such as a detune takes over after three passes.
+  The curve resets when you switch cars.
 - **Shift indicator stays "SHIFT LEARNING" / no lights** — the advisor needs
   both the power curve and the gear ratios to be learned: do a few full-throttle
   pulls through the gears (one pull through every gear is enough; the engine

@@ -71,7 +71,11 @@
                     Margin="0,14,0,0"
                     ClipToBounds="True"
                     HorizontalAlignment="Stretch">
-                <!-- Axis grid: rebuilt in code-behind, drawn beneath the curve. -->
+                <!-- Power band: updated in code-behind when the band moves,
+                     drawn beneath the grid and the curve. -->
+                <Canvas x:Name="PowerBandLayer"/>
+                <!-- Axis grid: rebuilt in code-behind when the axes change,
+                     drawn beneath the curve. -->
                 <Canvas x:Name="PowerCurveGrid"/>
                 <Polyline x:Name="PowerCurveLine"
                           Stroke="{StaticResource AccentBrush}"

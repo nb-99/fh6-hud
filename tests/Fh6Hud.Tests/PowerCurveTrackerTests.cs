@@ -164,18 +164,101 @@ public class PowerCurveTrackerTests
         Assert.Equal(400_000f, tracker.Buckets[50]);
     }
 
+    /// <summary>Long lift, then a settled full-throttle pass at a steady RPM and power.</summary>
+    private static uint DrivePass(PowerCurveTracker tracker, float rpm, float powerW, uint fromMs)
+    {
+        tracker.Observe(Sample(rpm, 0f, fromMs, accel: 0));
+        uint start = fromMs + 1000;
+        Drive(tracker, rpm, powerW, fromMs: start, toMs: start + 1500);
+        return start + 1500 + 16;
+    }
+
     [Fact]
-    public void AfterTheSettleWindow_TheNewRunReplacesTheOldValue()
+    public void ARealChange_TakesOverAfterThreePasses()
+    {
+        // A detune: two passes are not enough to outvote the old value, the
+        // third is.
+        var tracker = new PowerCurveTracker();
+        tracker.Configure(7000f);
+        uint t = DrivePass(tracker, 5000f, 400_000f, fromMs: 0);
+        t = DrivePass(tracker, 5000f, 400_000f, t);
+
+        t = DrivePass(tracker, 5000f, 300_000f, t);
+        t = DrivePass(tracker, 5000f, 300_000f, t);
+        Assert.Equal(350_000f, tracker.Buckets[50]);
+
+        DrivePass(tracker, 5000f, 300_000f, t);
+        Assert.Equal(300_000f, tracker.Buckets[50]);
+        Assert.Equal(300_000f, tracker.MaxPowerW);
+    }
+
+    [Fact]
+    public void AWholeOddPass_IsOutvotedByTheOtherPasses()
+    {
+        // A spike that lasts a whole pass (e.g. a grip glitch on one pull)
+        // must not move the curve once other passes exist.
+        var tracker = new PowerCurveTracker();
+        tracker.Configure(7000f);
+        uint t = DrivePass(tracker, 5000f, 400_000f, fromMs: 0);
+        t = DrivePass(tracker, 5000f, 400_000f, t);
+        DrivePass(tracker, 5000f, 900_000f, t);
+
+        Assert.Equal(400_000f, tracker.Buckets[50]);
+        Assert.Equal(400_000f, tracker.MaxPowerW);
+    }
+
+    [Fact]
+    public void ClutchPressed_IsNotRecorded()
     {
         var tracker = new PowerCurveTracker();
         tracker.Configure(7000f);
         Drive(tracker, 5000f, 400_000f, fromMs: 0, toMs: 2000);
 
-        tracker.Observe(Sample(5000f, 0f, 3000, accel: 0));
-        Drive(tracker, 5000f, 300_000f, fromMs: 5000, toMs: 7000);
+        var clutched = Fh6Packet.Parse(new Fh6PacketBuilder()
+            .IsRaceOn(1)
+            .EngineMaxRpm(7000f)
+            .CurrentEngineRpm(6000f)
+            .PowerWatts(50_000f)
+            .TimestampMs(2016)
+            .Accel(255)
+            .Clutch(255)
+            .Gear(3)
+            .Build())!;
+        tracker.Observe(clutched);
 
-        Assert.Equal(300_000f, tracker.Buckets[50]);
-        Assert.Equal(300_000f, tracker.MaxPowerW);
+        Assert.Equal(0f, tracker.Buckets[60]);
+    }
+
+    [Theory]
+    [InlineData((byte)0)]  // reverse
+    [InlineData((byte)11)] // neutral
+    public void NonDrivingGears_AreNotRecorded(byte gear)
+    {
+        var tracker = new PowerCurveTracker();
+        tracker.Configure(7000f);
+        for (uint t = 0; t <= 2000; t += 16)
+        {
+            tracker.Observe(Sample(4000f, 200_000f, t, gear: gear));
+        }
+
+        Assert.Equal(0f, tracker.Buckets[40]);
+    }
+
+    [Fact]
+    public void JustAfterAGearChange_PowerIsNotRecorded()
+    {
+        // Full throttle through a shift (no lift, e.g. a flat-shift): the
+        // first 150 ms in the new gear carry the power cut and are skipped.
+        var tracker = new PowerCurveTracker();
+        tracker.Configure(7000f);
+        Drive(tracker, 6500f, 400_000f, fromMs: 0, toMs: 2000);
+
+        tracker.Observe(Sample(4500f, 80_000f, 2016, gear: 4));
+        tracker.Observe(Sample(4500f, 80_000f, 2100, gear: 4));
+        Assert.Equal(0f, tracker.Buckets[45]);
+
+        tracker.Observe(Sample(4500f, 300_000f, 2200, gear: 4));
+        Assert.Equal(300_000f, tracker.Buckets[45]);
     }
 
     [Fact]
@@ -201,7 +284,7 @@ public class PowerCurveTrackerTests
         Drive(tracker, 5000f, 350_000f, fromMs: 2000, toMs: 2500);
 
         tracker.Observe(Sample(3000f, 0f, 3000, accel: 0));
-        Drive(tracker, 3000f, 300_000f, fromMs: 5000, toMs: 7000);
+        Drive(tracker, 3000f, 200_000f, fromMs: 5000, toMs: 7000);
 
         Assert.Equal(350_000f, tracker.Buckets[50]);
         Assert.Equal(350_000f, tracker.MaxPowerW);

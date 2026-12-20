@@ -28,7 +28,15 @@ public partial class EnginePanel : PanelWindow
     private double _gridHeight = -1;
     private float _gridMaxRpm = -1;
     private float _gridMaxPowerW = -1;
-    private int _gridCurveVersion = -1;
+
+    // Inputs the power band was last drawn for. The band follows the curve,
+    // so it is checked on every curve change, but redrawn only when its RPM
+    // range or the canvas size actually moved.
+    private int _bandCurveVersion = -1;
+    private PowerCurveAxis.PowerBand? _band;
+    private double _bandWidth = -1;
+    private double _bandHeight = -1;
+    private float _bandMaxRpm = -1;
 
     public EnginePanel(HudState state)
         : base(state, PanelKeys.Engine)
@@ -60,6 +68,7 @@ public partial class EnginePanel : PanelWindow
         }
 
         RebuildAxis();
+        UpdatePowerBand();
 
         if (_renderedPowerCurveVersion != State.PowerCurve.Version)
         {
@@ -155,9 +164,7 @@ public partial class EnginePanel : PanelWindow
         float maxRpm = State.PowerCurve.MaxRpm;
         float maxPower = State.PowerCurve.MaxPowerW;
 
-        int curveVersion = State.PowerCurve.Version;
-        if (w == _gridWidth && h == _gridHeight && maxRpm == _gridMaxRpm && maxPower == _gridMaxPowerW
-            && curveVersion == _gridCurveVersion)
+        if (w == _gridWidth && h == _gridHeight && maxRpm == _gridMaxRpm && maxPower == _gridMaxPowerW)
         {
             return;
         }
@@ -166,7 +173,6 @@ public partial class EnginePanel : PanelWindow
         _gridHeight = h;
         _gridMaxRpm = maxRpm;
         _gridMaxPowerW = maxPower;
-        _gridCurveVersion = curveVersion;
 
         PowerCurveGrid.Children.Clear();
         PowerCurveAxisLabels.Children.Clear();
@@ -175,8 +181,6 @@ public partial class EnginePanel : PanelWindow
             return;
         }
 
-        // The band goes first so the grid lines and labels draw over it.
-        AddPowerBand(maxRpm, w, h);
         AddRpmGrid(maxRpm, w, h);
         AddPowerGrid(maxPower, w, h);
     }
@@ -184,12 +188,34 @@ public partial class EnginePanel : PanelWindow
     /// <summary>
     /// Shades the RPM range where power is within 5% of peak and labels it
     /// (e.g. "95%+ 5700–6300"), so "where is my max power" reads at a glance.
+    /// Runs every render tick; redraws only when the band or the canvas changed.
     /// </summary>
-    private void AddPowerBand(float maxRpm, double w, double h)
+    private void UpdatePowerBand()
     {
+        double w = PowerCurveCanvas.ActualWidth;
+        double h = PowerCurveCanvas.ActualHeight;
+        float maxRpm = State.PowerCurve.MaxRpm;
+        int version = State.PowerCurve.Version;
+        bool sizeChanged = w != _bandWidth || h != _bandHeight || maxRpm != _bandMaxRpm;
+        if (!sizeChanged && version == _bandCurveVersion)
+        {
+            return;
+        }
+
+        _bandCurveVersion = version;
         var band = PowerCurveAxis.FindPowerBand(
             State.PowerCurve.Buckets, PowerCurveTracker.BucketRpm, maxRpm);
-        if (band is not { } b)
+        if (!sizeChanged && band == _band)
+        {
+            return;
+        }
+
+        _band = band;
+        _bandWidth = w;
+        _bandHeight = h;
+        _bandMaxRpm = maxRpm;
+        PowerBandLayer.Children.Clear();
+        if (band is not { } b || w <= 0 || h <= 0)
         {
             return;
         }
@@ -204,7 +230,7 @@ public partial class EnginePanel : PanelWindow
             Opacity = 0.14,
         };
         Canvas.SetLeft(shade, x1);
-        PowerCurveGrid.Children.Add(shade);
+        PowerBandLayer.Children.Add(shade);
 
         // Label at the bottom of the band: the high-power area is at the top,
         // so the bottom is usually free of curve.
@@ -213,7 +239,7 @@ public partial class EnginePanel : PanelWindow
         text.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         Canvas.SetLeft(text, Math.Clamp(x1 + 3, 0, Math.Max(0, w - text.DesiredSize.Width)));
         Canvas.SetTop(text, Math.Max(0, h - text.DesiredSize.Height - 1));
-        PowerCurveGrid.Children.Add(text);
+        PowerBandLayer.Children.Add(text);
     }
 
     private void AddRpmGrid(float maxRpm, double w, double h)
