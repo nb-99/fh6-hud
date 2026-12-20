@@ -14,6 +14,13 @@
                            Foreground="{StaticResource TextBrush}"
                            FontSize="13"
                            FontWeight="Bold"/>
+                <TextBlock x:Name="CompoundText"
+                           Text="--"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center"
+                           Foreground="{StaticResource AccentBrush}"
+                           FontSize="11"
+                           FontWeight="Bold"/>
             </Grid>
 
             <Grid Margin="0,12,0,0">
