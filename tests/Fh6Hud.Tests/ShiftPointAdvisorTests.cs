@@ -97,6 +97,32 @@ public class ShiftPointAdvisorTests
     }
 
     [Fact]
+    public void UnsampledLowRevs_DoNotBlockTheShiftPoint()
+    {
+        // No data below 4000 RPM (launch and post-shift samples skipped). Near
+        // the peak the post-shift RPM (5000 * 2/3 = 3333) is unsampled, but
+        // gear 1 makes more power than anything below 4000 could, so the scan
+        // carries on and finds the real crossover at ~6250.
+        var advisor = new ShiftPointAdvisor(CurveWithPeakAt5000(fromRpm: 4000f), RatiosWithGear1And2());
+        advisor.Recalculate(MaxRpm);
+
+        float shift = advisor.GetShiftRpm(1)!.Value;
+        Assert.InRange(shift, 6250f - 150f, 6250f + 150f);
+    }
+
+    [Fact]
+    public void UnsampledLowRevs_WhereTheCrossoverCouldBe_StillLearning()
+    {
+        // No data below 4800 RPM: at the crossover (~6250, landing at ~4167)
+        // the current gear makes less than the lowest sampled power, so the
+        // unsampled landing range could hold the answer.
+        var advisor = new ShiftPointAdvisor(CurveWithPeakAt5000(fromRpm: 4800f), RatiosWithGear1And2());
+        advisor.Recalculate(MaxRpm);
+
+        Assert.Null(advisor.GetShiftRpm(1));
+    }
+
+    [Fact]
     public void NoCrossover_ShiftAtRedline()
     {
         // Flat top: power never falls after the peak, so redline is optimal.
@@ -124,17 +150,6 @@ public class ShiftPointAdvisorTests
 
         Assert.Null(advisor.GetShiftRpm(1));
         Assert.False(advisor.ShouldUpshift(1, MaxRpm));
-    }
-
-    [Fact]
-    public void UnsampledNextGearPowerRegion_NoAdvice()
-    {
-        // Only the upper half of the rev range has power samples; the post-shift
-        // RPM of gear 2 (rpm * 2/3 of the upper range) lands in the gap.
-        var advisor = new ShiftPointAdvisor(CurveWithPeakAt5000(fromRpm: 4000f), RatiosWithGear1And2());
-        advisor.Recalculate(MaxRpm);
-
-        Assert.Null(advisor.GetShiftRpm(1));
     }
 
     [Fact]
