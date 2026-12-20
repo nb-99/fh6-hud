@@ -39,9 +39,12 @@ public sealed class ShiftPointAdvisor
 
     /// <summary>
     /// Share of the rev range at the top that must have power data before the
-    /// redline counts as a proven shift point (no crossover found).
+    /// redline counts as a proven shift point (no crossover found). 10% is
+    /// reachable without bouncing the limiter; a crossover hidden in that band
+    /// is advised at the redline, a little late, where both gears make nearly
+    /// the same power.
     /// </summary>
-    private const float RedlineCoverageFraction = 0.05f;
+    public const float RedlineCoverageFraction = 0.10f;
 
     private readonly PowerCurveTracker _curve;
     private readonly GearRatioTracker _ratios;

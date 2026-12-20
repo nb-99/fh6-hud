@@ -617,7 +617,7 @@ Wave 2 (2026-12-20), proposed order:
     rises with RPM, so an unsampled landing point makes at most the lowest
     sampled power, and the scan carries on while the current gear makes at
     least that.
-  - **By design:** a shift point still needs power data in the top 5% of
+  - **By design:** a shift point still needs power data in the top 10% of
     the rev range once per car (any gear, one pull). Without it, a crossover
     above the highest RPM you reached cannot be told from "shift at
     redline" (BUG-4).

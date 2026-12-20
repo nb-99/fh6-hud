@@ -82,10 +82,10 @@ public class ShiftPointAdvisorTests
     [Fact]
     public void NoCrossover_WithCurveNearRedline_ShiftsAtRedline()
     {
-        // Sampled to 6700 RPM (top 5% of 7000 starts at 6650): close enough.
+        // Sampled to 6400 RPM (top 10% of 7000 starts at 6300): close enough.
         var curve = new PowerCurveTracker();
         curve.Configure(MaxRpm);
-        for (float rpm = 25f; rpm <= 6700f; rpm += 25f)
+        for (float rpm = 25f; rpm <= 6400f; rpm += 25f)
         {
             curve.AddSample(rpm, Math.Min(rpm * 60f, 300_000f));
         }
