@@ -31,8 +31,15 @@ interval timers, engine/power data, and shift cues over the game window.
   advice never bounces you off the rev limiter or into an immediate
   upshift/downshift loop — a little less power in the higher gear beats
   hitting the limiter. The engine title shows the learned point
-  ("SHIFT @ 6400"), "SHIFT LEARNING" while the current gear is still being
-  learned, and "SHIFT --" in the top gear, neutral, or reverse. The cue is a
+  ("SHIFT @ 6400"), "LEARNING 3→4 · REV TO 7200" while the upshift from
+  the current gear is still being learned, and "SHIFT --" in neutral or
+  reverse. At full throttle, a learning gear shows a "LEARNING 3→4" pill on
+  the shift-cue panel instead of an empty cue, with what is still missing
+  underneath: "DRIVE GEAR 4" (next gear's ratio), "REV TO 7200" (power data
+  near the redline, once per car) or "FULL THROTTLE" (more power data). Until a
+  higher gear has been driven, the HUD cannot tell the current gear from
+  the car's top gear, so the title reads "SHIFT LEARNING" and the pill stays
+  hidden. The cue is a
   separate centered panel that can be dragged into the driver's field of view
   and shows a `SHIFT CUE` placeholder while editing. It self-calibrates per
   car after a few full-throttle pulls — no car database. If the car pulls
@@ -238,15 +245,18 @@ docs/fh6-data-out.md        official FH6 Data Out spec snapshot
   panel learns gear ratios as engine rpm per driven-wheel speed while you
   drive with the clutch pedal released; wheelspin does not disturb it). It also needs the next gear's post-shift
   rev range to have been sampled — i.e. you must actually drive each gear.
-  The engine title reads `SHIFT LEARNING` while the current gear has not
-  produced a shift point yet, and stays `SHIFT --` only where no point can
-  ever exist: the top gear, neutral, and reverse. Everything resets when you
+  The engine title reads `LEARNING 3→4 · <what is missing>` (or `SHIFT LEARNING` before a
+  higher gear was seen) while the current gear has not produced a shift
+  point yet, and stays `SHIFT --` only where no point can ever exist: gear
+  10, neutral, and reverse. Everything resets when you
   switch cars. If the power curve keeps falling after its peak, the upshift
   point sits below redline; if the car pulls flat to the limiter, shifting at
   redline *is* optimal and the six lights run up to red before the cue turns
   all-red and blinks there. That redline point needs power data from the top
-  5% of the rev range: if you always shift earlier, rev one gear out to the
-  limiter once. The downshift light additionally requires a real
+  10% of the rev range (the hint says "REV TO 7200"): if you always shift
+  earlier, rev one gear out once. The point sits at the highest RPM the
+  engine actually reached at full throttle, since FH6's limiter cuts in
+  below the reported max RPM. The downshift light additionally requires a real
   power gain (≥1.5%) and keeps 400 RPM of headroom below the lower gear's
   shift point, so it stays quiet near the boundary, on flat power curves, and
   right after an upshift at the limiter (no shift-down-into-limiter bounce).

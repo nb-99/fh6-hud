@@ -43,9 +43,18 @@ public sealed class GearRatioTracker
 
     private readonly Dictionary<int, GearSamples> _byGear = new();
     private int _version;
+    private int _highestGearSeen;
 
     /// <summary>Increments whenever an accepted sample (or a reset) changes the learned ratios.</summary>
     public int Version => _version;
+
+    /// <summary>
+    /// Highest forward gear any packet reported since the last reset, whether
+    /// or not the sample was accepted for learning. 0 until a forward gear was
+    /// seen. Tells the shift advisor that a next gear exists: a car's top gear
+    /// is otherwise indistinguishable from a gear that is still being learned.
+    /// </summary>
+    public int HighestGearSeen => _highestGearSeen;
 
     /// <summary>
     /// True for gears the HUD can reason about: forward manual gears 1-10.
@@ -57,6 +66,11 @@ public sealed class GearRatioTracker
     /// <summary>Records one telemetry packet. Returns true when the sample was accepted.</summary>
     public bool AddSample(Fh6Packet packet)
     {
+        if (IsLearnableGear(packet.Gear) && packet.Gear > _highestGearSeen)
+        {
+            _highestGearSeen = packet.Gear;
+        }
+
         if (!IsLearnableGear(packet.Gear)
             || packet.Clutch != 0 // clutch pedal pressed (0..255, 0 = released)
             || packet.SpeedMs < MinSpeedMs
@@ -101,6 +115,7 @@ public sealed class GearRatioTracker
     public void Reset()
     {
         _byGear.Clear();
+        _highestGearSeen = 0;
         _version++;
     }
 

@@ -80,9 +80,10 @@ public class ShiftPointAdvisorTests
     }
 
     [Fact]
-    public void NoCrossover_WithCurveNearRedline_ShiftsAtRedline()
+    public void NoCrossover_WithCurveNearRedline_ShiftsAtTheHighestRpmReached()
     {
-        // Sampled to 6400 RPM (top 10% of 7000 starts at 6300): close enough.
+        // Sampled to 6400 RPM (top 10% of 7000 starts at 6300): close enough
+        // to call it the redline, and 6400 is as high as the engine went.
         var curve = new PowerCurveTracker();
         curve.Configure(MaxRpm);
         for (float rpm = 25f; rpm <= 6400f; rpm += 25f)
@@ -93,7 +94,28 @@ public class ShiftPointAdvisorTests
         var advisor = new ShiftPointAdvisor(curve, RatiosWithGear1And2());
         advisor.Recalculate(MaxRpm);
 
-        Assert.Equal(MaxRpm, advisor.GetShiftRpm(1));
+        Assert.Equal(6400f, advisor.GetShiftRpm(1));
+    }
+
+    [Fact]
+    public void NoCrossover_LimiterBelowEngineMaxRpm_ShiftPointIsReachable()
+    {
+        // FH6's limiter cuts in below EngineMaxRpm: full-throttle pulls that
+        // bounce the limiter end at ~6780 of 7000. Power rises to the end, so
+        // the best point is the limiter, not the unreachable 7000.
+        var curve = new PowerCurveTracker();
+        curve.Configure(MaxRpm);
+        for (float rpm = 25f; rpm <= 6780f; rpm += 25f)
+        {
+            curve.AddSample(rpm, 50_000f + rpm * 40f);
+        }
+
+        var advisor = new ShiftPointAdvisor(curve, RatiosWithGear1And2());
+        advisor.Recalculate(MaxRpm);
+
+        float shift = advisor.GetShiftRpm(1)!.Value;
+        Assert.Equal(6700f, shift);
+        Assert.True(advisor.ShouldUpshift(1, 6750f)); // reached while bouncing the limiter
     }
 
     [Fact]

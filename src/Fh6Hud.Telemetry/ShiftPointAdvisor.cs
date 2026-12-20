@@ -50,6 +50,9 @@ public sealed class ShiftPointAdvisor
     private readonly GearRatioTracker _ratios;
     private readonly Dictionary<int, float> _shiftRpmByGear = new();
 
+    // Gears whose shift point waits only for power data near the redline.
+    private readonly HashSet<int> _revHigherGears = new();
+
     private int _computedCurveVersion = -1;
     private int _computedRatioVersion = -1;
     private float _computedMaxRpm = -1f;
@@ -81,6 +84,7 @@ public sealed class ShiftPointAdvisor
         _computedRatioVersion = _ratios.Version;
         _computedMaxRpm = maxRpm;
         _shiftRpmByGear.Clear();
+        _revHigherGears.Clear();
 
         if (maxRpm <= 0f || _curve.MaxPowerW <= 0f || _curve.BucketCount == 0)
         {
@@ -101,6 +105,49 @@ public sealed class ShiftPointAdvisor
     /// <summary>Optimal upshift RPM for the gear, or null when there is not enough data yet.</summary>
     public float? GetShiftRpm(int gear) =>
         _shiftRpmByGear.TryGetValue(gear, out var rpm) ? rpm : null;
+
+    /// <summary>
+    /// Whether the upshift <paramref name="gear"/> → <paramref name="gear"/> + 1
+    /// has a shift point and, if not, the first input still missing: the
+    /// current gear's ratio, the next gear's ratio, power data near the
+    /// redline (with the RPM to reach), or other full-throttle power data.
+    /// Reflects the last <see cref="Recalculate"/>.
+    /// </summary>
+    public ShiftLearningStatus GetLearningStatus(int gear)
+    {
+        if (!GearRatioTracker.IsLearnableGear((byte)gear) || gear >= GearRatioTracker.MaxForwardGear)
+        {
+            return ShiftLearningStatus.NotApplicable;
+        }
+
+        if (GetShiftRpm(gear) is not null)
+        {
+            return new ShiftLearningStatus(ShiftLearningStage.Learned, NextGearSeen: true);
+        }
+
+        bool nextGearSeen = _ratios.HighestGearSeen > gear;
+        if (_ratios.GetRatio(gear) is null)
+        {
+            return new ShiftLearningStatus(ShiftLearningStage.CurrentGearRatio, nextGearSeen);
+        }
+
+        if (_ratios.GetRatio(gear + 1) is null)
+        {
+            return new ShiftLearningStatus(ShiftLearningStage.NextGearRatio, nextGearSeen);
+        }
+
+        return _revHigherGears.Contains(gear)
+            ? new ShiftLearningStatus(ShiftLearningStage.RevHigher, nextGearSeen, RevTargetRpm(_computedMaxRpm))
+            : new ShiftLearningStatus(ShiftLearningStage.PowerCurve, nextGearSeen);
+    }
+
+    /// <summary>
+    /// RPM that, reached once at full throttle, gives the power curve enough
+    /// data near the redline (see <see cref="RedlineCoverageFraction"/>);
+    /// rounded up to the curve's bucket size.
+    /// </summary>
+    public static float RevTargetRpm(float maxRpm) =>
+        MathF.Ceiling(MathF.Round(maxRpm * (1f - RedlineCoverageFraction)) / PowerCurveTracker.BucketRpm) * PowerCurveTracker.BucketRpm;
 
     /// <summary>
     /// Whether the driver should upshift now. Latches with a hysteresis band
@@ -145,6 +192,7 @@ public sealed class ShiftPointAdvisor
     {
         ResetLatch();
         _shiftRpmByGear.Clear();
+        _revHigherGears.Clear();
         _computedCurveVersion = -1;
         _computedRatioVersion = -1;
         _computedMaxRpm = -1f;
@@ -310,8 +358,18 @@ public sealed class ShiftPointAdvisor
         // No crossover: redline is optimal for this gear, but only if the curve
         // was actually sampled up to near the redline. Otherwise the scan
         // skipped the unknown range and "no crossover" means "no data yet".
-        float sampledTopRpm = (lastSampled + 1) * PowerCurveTracker.BucketRpm;
-        return sampledTopRpm >= maxRpm * (1f - RedlineCoverageFraction) ? maxRpm : null;
+        // "Redline" is the highest RPM the engine reached at full throttle:
+        // FH6's limiter cuts in below EngineMaxRpm, so a point at
+        // EngineMaxRpm could never be reached. The bottom of the top sampled
+        // bucket was reached for sure.
+        float reachedRpm = lastSampled * PowerCurveTracker.BucketRpm;
+        if (reachedRpm >= RevTargetRpm(maxRpm))
+        {
+            return Math.Min(maxRpm, reachedRpm);
+        }
+
+        _revHigherGears.Add(gear);
+        return null;
     }
 
     /// <summary>Power at an RPM across unsampled gaps; 0 where the curve has no data.</summary>

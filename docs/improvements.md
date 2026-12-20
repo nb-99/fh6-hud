@@ -325,11 +325,23 @@ must land first.
     changes; the axis grid rebuilds only when the axes change (it used to
     rebuild on every full-throttle frame).
 
-- [ ] **FUNC-12 — Make shift-point learning visible** *(S, from TODO.md, wave 2)*
-  - **Status:** Won't do. A progress pill ("LEARNING 3→4 60%") was built in
-    PR #27 and dropped again: in testing the 1→2 estimate stalled at 91%
-    and the percentage could not say what was missing. The engine title's
-    "SHIFT LEARNING" is enough.
+- [x] **FUNC-12 — Make shift-point learning visible** *(S, from TODO.md, wave 2)*
+  - **Status:** Done (second attempt). The first pill (PR #27) showed a
+    progress percentage; it stalled at 91% on 1→2 and could not say what
+    was missing, so it was dropped. After BUG-5 fixed the 1→2 learning, it
+    came back with a reason instead of a percentage.
+  - `ShiftPointAdvisor.GetLearningStatus(gear)` reports the first input the
+    upshift `n → n+1` still needs: current gear's ratio, next gear's ratio,
+    power data near the redline (`RevHigher`, with the RPM to reach), or
+    other full-throttle power data (e.g. the post-shift range).
+  - At full throttle (the upshift gate), the shift-cue panel shows a pill
+    "LEARNING 3→4" with the hint underneath ("DRIVE GEAR 4", "REV TO 7200",
+    "FULL THROTTLE"); the engine title shows "LEARNING 3→4 · REV TO 7200".
+  - Top gear cannot be told apart from a gear that is still learning, so
+    both indicators name the upshift only after a higher gear was seen
+    (`GearRatioTracker.HighestGearSeen`). Before that the title stays
+    "SHIFT LEARNING" and the pill stays hidden. This also keeps the pill
+    away in single-speed cars (EVs).
 
 - [x] **FUNC-13 — Manually reset the current car's learned data** *(S, wave 2)*
   - Done: two panel context-menu items, "Reset power curve (this car)" and
@@ -588,9 +600,10 @@ Wave 2 (2026-12-20), proposed order:
     point of 4025 RPM on a curve sampled to 4000).
   - **Fix:** the scan stops at the last sampled bucket, and the redline
     fallback (no crossover) counts only when the curve has data in the top
-    5% of the rev range. Until then the engine title stays "SHIFT LEARNING".
-    A driver who always shifts early needs to rev one gear out once. Found
-    while writing tests in PR #27; reported again in its review.
+    5% of the rev range. Until then the gear stays "learning", so the FUNC-12
+    indicator shows. A driver who always shifts early needs to rev one gear
+    out once. Found while writing the FUNC-12 tests; reported again in the
+    PR #27 review.
 
 - [x] **BUG-5 — First-gear ratio learned too high; no 1→2 shift advice** *(2026-12-20)*
   - **Symptom:** the 1→2 upshift stayed "SHIFT LEARNING" (the dropped FUNC-12
@@ -620,7 +633,11 @@ Wave 2 (2026-12-20), proposed order:
   - **By design:** a shift point still needs power data in the top 10% of
     the rev range once per car (any gear, one pull). Without it, a crossover
     above the highest RPM you reached cannot be told from "shift at
-    redline" (BUG-4).
+    redline" (BUG-4). Lowered from 5%, which meant bouncing the limiter.
+  - **Redline fallback past the limiter:** with no crossover, first gear
+    was advised at `EngineMaxRpm`, above where FH6's limiter cuts in, so
+    the cue never fired. The fallback is now the highest RPM bucket
+    actually reached at full throttle.
 
 - [x] **BUG — "Moving" redline zone in the rev bar** *(2026-08-07)*
   - **Symptom:** the red revlimiter band "moves left into the blue current
