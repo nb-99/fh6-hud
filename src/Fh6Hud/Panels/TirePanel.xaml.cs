@@ -7,7 +7,8 @@ namespace Fh6Hud.Panels;
 
 /// <summary>
 /// Per-corner tire temperatures, colored by whether each tire is cold, in its
-/// optimal operating range, or too hot for the selected compound.
+/// optimal operating range, or too hot for the selected compound. The header
+/// names that compound, since it is a manual selection.
 /// </summary>
 public partial class TirePanel : PanelWindow
 {
@@ -40,6 +41,7 @@ public partial class TirePanel : PanelWindow
         _hotFillBrush = (SolidColorBrush)FindResource("TireHotFillBrush");
 
         UpdateRangeText();
+        UpdateCompoundText();
     }
 
     protected override bool SupportsAutoHide => true;
@@ -57,6 +59,7 @@ public partial class TirePanel : PanelWindow
     protected override void Render(Fh6Packet packet)
     {
         UpdateRangeText();
+        UpdateCompoundText();
         UpdateTireTemp(TireFlCard, TireFl, TireFlState, packet.TireTempFrontLeftC);
         UpdateTireTemp(TireFrCard, TireFr, TireFrState, packet.TireTempFrontRightC);
         UpdateTireTemp(TireRlCard, TireRl, TireRlState, packet.TireTempRearLeftC);
@@ -76,6 +79,9 @@ public partial class TirePanel : PanelWindow
         _shownRangeMax = max;
         TireRangeText.Text = $"TARGET {min:F0}-{max:F0} °C";
     }
+
+    private void UpdateCompoundText() =>
+        SetText(CompoundText, State.Config.TireCompound.ToUpperInvariant());
 
     private void UpdateTireTemp(Border card, TextBlock valueBlock, TextBlock stateBlock, float tempC)
     {

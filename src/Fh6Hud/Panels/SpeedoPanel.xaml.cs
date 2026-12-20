@@ -1,9 +1,13 @@
 using System.Globalization;
+using System.Windows;
 using Fh6Hud.Telemetry;
 
 namespace Fh6Hud.Panels;
 
-/// <summary>Large current-speed readout with the gear chip.</summary>
+/// <summary>
+/// Large current-speed readout with the gear chip. The chip also shows the
+/// car's class and PI ("S1 845").
+/// </summary>
 public partial class SpeedoPanel : PanelWindow
 {
     public SpeedoPanel(HudState state)
@@ -23,6 +27,19 @@ public partial class SpeedoPanel : PanelWindow
     {
         SetText(SpeedText, $"{packet.SpeedKmh:F0}");
         SetText(GearText, GearLabel(packet.Gear));
+        UpdateCarInfo(CarInfo.Format(packet.CarClass, packet.CarPerformanceIndex));
+    }
+
+    protected override void RenderNoData() => UpdateCarInfo(string.Empty);
+
+    private void UpdateCarInfo(string text)
+    {
+        SetText(CarInfoText, text);
+        var visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        if (CarInfoText.Visibility != visibility)
+        {
+            CarInfoText.Visibility = visibility;
+        }
     }
 
     /// <summary>

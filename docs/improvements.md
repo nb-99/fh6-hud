@@ -31,9 +31,8 @@ must land first.
 | FUNC-15 | Configurable timer catalogue | Open |
 | BUG-3 | HUD freezes after menus/loading screens | Open |
 | DATA-6 | Verify tire temperature ranges | Open |
-| UI-11 | Show the selected tire compound | Open |
 | UI-12 – UI-16 | Tray icon, hide when FH6 not focused, settings window, layout mode, themes | Open |
-| FEAT-1 – FEAT-6 | Laps, grip, under/oversteer, suspension, car info, gearing | Open |
+| FEAT-1 – FEAT-4, FEAT-6 | Laps, grip, under/oversteer, suspension, gearing | Open |
 | DIST-1 | Better packaging | Open |
 | DOC-1 | README rewrite | Open |
 
@@ -143,7 +142,8 @@ must land first.
     the panel. PR #23 also shades the 95% power band.
 
 - [x] **UI-11 — Show the selected tire compound** *(S, from TODO.md)*
-  - **Status:** Open.
+  - **Status:** Done. The tire panel header shows the compound name on the
+    right and follows context-menu changes on the next frame.
   - Show the compound name in the tire panel header. It is the only hint
     that the in-range colors depend on a manual selection, and it reminds
     the driver to change it after a car switch (see DATA-7).
@@ -395,7 +395,9 @@ must land first.
     tuning aid for spring and ride-height changes.
 
 - [x] **FEAT-5 — Car info chip** *(S)*
-  - **Status:** Open.
+  - **Status:** Done. The gear chip shows class and PI next to the gear;
+    mapping in `CarInfo` (D, C, B, A, S1, S2, R, X; the letters between
+    D = 0 and X = 7 are `[SRC]`). Drivetrain skipped to keep the chip small.
   - Class and PI ("S1 845") from `CarClass` and `CarPerformanceIndex`,
     optionally drivetrain. Extend the gear chip in the speed panel rather
     than adding a panel.
