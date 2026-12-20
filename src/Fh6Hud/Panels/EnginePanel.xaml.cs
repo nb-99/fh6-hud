@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -63,19 +64,35 @@ public partial class EnginePanel : PanelWindow
             ? State.ShiftAdvisor.GetShiftRpm(packet.Gear)
             : null;
 
-        // The top gear can never produce a shift point (no next gear to
-        // compare against), and reverse/neutral are non-applicable — those
-        // keep the neutral "SHIFT --". A learnable forward gear that has not
-        // yet produced a point is "learning" (data still insufficient).
-        bool learning = shiftRpm is null
-                        && GearRatioTracker.IsLearnableGear(packet.Gear)
-                        && packet.Gear < GearRatioTracker.MaxForwardGear;
+        // The highest gear FH6 reports, reverse and neutral are
+        // non-applicable — those keep the neutral "SHIFT --". A learnable
+        // forward gear without a point is learning: once a higher gear has
+        // been seen, the title names the upshift and its progress; before
+        // that the gear may be the car's top gear, so it stays generic.
+        ShiftLearningStatus learning = GearRatioTracker.IsLearnableGear(packet.Gear)
+            ? State.ShiftAdvisor.GetLearningStatus(packet.Gear)
+            : ShiftLearningStatus.NotApplicable;
 
         // Title: steady hint with the learned upshift point for this gear.
-        SetText(
-            ShiftText,
-            shiftRpm is { } rpm ? $"SHIFT @ {rpm:F0}" : learning ? "SHIFT LEARNING" : "SHIFT --");
+        SetText(ShiftText, ShiftHintText(packet.Gear, shiftRpm, learning));
         ShiftText.Foreground = shiftRpm is null ? _mutedBrush : _accentBrush;
+    }
+
+    internal static string ShiftHintText(int gear, float? shiftRpm, ShiftLearningStatus learning)
+    {
+        if (shiftRpm is { } rpm)
+        {
+            return string.Create(CultureInfo.InvariantCulture, $"SHIFT @ {rpm:F0}");
+        }
+
+        if (!learning.IsLearning)
+        {
+            return "SHIFT --";
+        }
+
+        return learning.NextGearSeen
+            ? string.Create(CultureInfo.InvariantCulture, $"LEARNING {gear}→{gear + 1} {learning.Progress * 100f:F0}%")
+            : "SHIFT LEARNING";
     }
 
     private void RebuildPowerCurve()

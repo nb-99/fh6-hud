@@ -37,6 +37,9 @@ public sealed class ShiftPointAdvisor
     /// </summary>
     private const float DownshiftSafetyMarginRpm = 400f;
 
+    /// <summary>Highest progress reported while a gear has no shift point yet.</summary>
+    private const float LearningProgressCap = 0.95f;
+
     private readonly PowerCurveTracker _curve;
     private readonly GearRatioTracker _ratios;
     private readonly Dictionary<int, float> _shiftRpmByGear = new();
@@ -92,6 +95,43 @@ public sealed class ShiftPointAdvisor
     /// <summary>Optimal upshift RPM for the gear, or null when there is not enough data yet.</summary>
     public float? GetShiftRpm(int gear) =>
         _shiftRpmByGear.TryGetValue(gear, out var rpm) ? rpm : null;
+
+    /// <summary>
+    /// How far the advisor is from a shift point for the upshift
+    /// <paramref name="gear"/> → <paramref name="gear"/> + 1, and which input
+    /// is still missing. Progress weights the two gear ratios (learned within
+    /// seconds) at 20% each and the power curve (needs full-throttle pulls) at
+    /// 60%. Power coverage is the share of sampled buckets in the upper half
+    /// of the rev range, where shift points lie. Progress stays below 1 until
+    /// a shift point exists.
+    /// </summary>
+    public ShiftLearningStatus GetLearningStatus(int gear)
+    {
+        if (!GearRatioTracker.IsLearnableGear((byte)gear) || gear >= GearRatioTracker.MaxForwardGear)
+        {
+            return ShiftLearningStatus.NotApplicable;
+        }
+
+        bool nextGearSeen = _ratios.HighestGearSeen > gear;
+        if (GetShiftRpm(gear) is not null)
+        {
+            return new ShiftLearningStatus(ShiftLearningStage.Learned, 1f, NextGearSeen: true);
+        }
+
+        float current = RatioProgress(gear);
+        float next = RatioProgress(gear + 1);
+        float power = UpperRangePowerCoverage();
+        ShiftLearningStage stage = current < 1f
+            ? ShiftLearningStage.CurrentGearRatio
+            : next < 1f
+                ? ShiftLearningStage.NextGearRatio
+                : ShiftLearningStage.PowerCurve;
+
+        // Coverage can be complete while the needed region is still missing
+        // (e.g. the post-shift RPM range): never claim 100% without a point.
+        float progress = Math.Min(LearningProgressCap, 0.2f * current + 0.2f * next + 0.6f * power);
+        return new ShiftLearningStatus(stage, progress, nextGearSeen);
+    }
 
     /// <summary>
     /// Whether the driver should upshift now. Latches with a hysteresis band
@@ -280,6 +320,31 @@ public sealed class ShiftPointAdvisor
 
         float fraction = position - lower;
         return buckets[lower] + (buckets[lower + 1] - buckets[lower]) * fraction;
+    }
+
+    private float RatioProgress(int gear) =>
+        Math.Min(1f, _ratios.GetSampleCount(gear) / (float)GearRatioTracker.MinSamplesPerGear);
+
+    /// <summary>Share of power-curve buckets with data between half the redline and the redline.</summary>
+    private float UpperRangePowerCoverage()
+    {
+        var buckets = _curve.Buckets;
+        if (buckets.Count == 0)
+        {
+            return 0f;
+        }
+
+        int first = buckets.Count / 2;
+        int sampled = 0;
+        for (int i = first; i < buckets.Count; i++)
+        {
+            if (buckets[i] > 0f)
+            {
+                sampled++;
+            }
+        }
+
+        return sampled / (float)(buckets.Count - first);
     }
 
     private float PeakPowerRpm()

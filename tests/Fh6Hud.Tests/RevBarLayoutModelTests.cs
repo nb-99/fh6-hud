@@ -6,7 +6,7 @@ namespace Fh6Hud.Tests;
 /// <summary>
 /// Per-frame model of the rev bar's layout under a realistic driving profile
 /// (floor it to the limiter, shift, repeat — the same 200 ms grid the
-/// TODO.md investigation used). Locks the user-visible invariant: the redline
+/// rev bar investigation in docs/improvements.md used). Locks the user-visible invariant: the redline
 /// zone's left edge is a constant band and the blue fill never enters it.
 ///
 /// Pre-fix build (MainWindow, commit 3fb635c^): the blue fill was drawn last
