@@ -23,6 +23,8 @@ public partial class App : Application, IDisposable
     private HudState? _state;
     private System.Threading.Timer? _watchdog;
     private DispatcherTimer? _frameTimer;
+    private readonly GameFocusGate _focusGate = new();
+    private readonly ForegroundWatcher _foreground = new();
 
     // Counters for the watchdog: render ticks since last interval, and the
     // listener's packet counter at the previous interval.
@@ -99,6 +101,7 @@ public partial class App : Application, IDisposable
         Interlocked.Increment(ref _renderTicks);
         Volatile.Write(ref _lastRenderTimestamp, System.Diagnostics.Stopwatch.GetTimestamp());
         _state!.Tick();
+        UpdateGameFocus();
         foreach (var panel in _panels)
         {
             try
@@ -111,6 +114,29 @@ public partial class App : Application, IDisposable
                 throw;
             }
         }
+    }
+
+    /// <summary>
+    /// Samples the foreground window a few times a second (UI-13) and hands
+    /// the result to the panels through <see cref="HudState.GameFocused"/>.
+    /// </summary>
+    private void UpdateGameFocus()
+    {
+        var config = _state!.Config;
+        double now = System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency;
+        if (!_focusGate.ShouldSample(now))
+        {
+            return;
+        }
+
+        bool enabled = config.HideWhenGameNotFocused;
+        ForegroundOwner owner = enabled ? _foreground.Sample(config.GameProcessNames) : ForegroundOwner.Unknown;
+        if (_focusGate.Update(enabled, owner, enabled && _foreground.GameRunning))
+        {
+            HudLog.Debug($"game focus visible={_focusGate.Visible} foreground={owner}");
+        }
+
+        _state.GameFocused = _focusGate.Visible;
     }
 
     /// <summary>
@@ -214,6 +240,7 @@ public partial class App : Application, IDisposable
         GC.SuppressFinalize(this);
         _frameTimer?.Stop();
         _watchdog?.Dispose();
+        _foreground.Dispose();
         _state?.Dispose();
     }
 

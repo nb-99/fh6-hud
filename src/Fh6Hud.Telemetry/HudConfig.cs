@@ -40,6 +40,23 @@ public sealed class HudConfig
     /// </summary>
     public double IdleHideSeconds { get; set; } = 10.0;
 
+    /// <summary>
+    /// Hides every panel while another app is in front of the game (UI-13).
+    /// The HUD's own windows count as the game, so dragging and the context
+    /// menu keep working; without a running game the HUD stays visible.
+    /// </summary>
+    public bool HideWhenGameNotFocused { get; set; } = true;
+
+    /// <summary>Process names (without ".exe") that count as the game for <see cref="HideWhenGameNotFocused"/>.</summary>
+    [SuppressMessage("Meziantou.Analyzer", "MA0016",
+        Justification = "List is the JSON-serialized config surface; the concrete type keeps STJ behavior explicit.")]
+    public List<string> GameProcessNames { get; set; } = CreateDefaultGameProcessNames();
+
+    /// <summary>The FH6 PC executable is ForzaHorizon6.exe (Steam and Microsoft Store).</summary>
+    [SuppressMessage("Meziantou.Analyzer", "MA0016",
+        Justification = "Returned as the concrete List so the serializer and callers agree on one type.")]
+    public static List<string> CreateDefaultGameProcessNames() => new() { "ForzaHorizon6" };
+
     [SuppressMessage("Meziantou.Analyzer", "MA0016",
         Justification = "Dictionary is the JSON-serialized config surface; callers use the indexer and key set from PanelKeys, and the concrete type keeps STJ behavior explicit.")]
     public Dictionary<string, PanelPlacement> Panels { get; set; } = CreateDefaultPanels();
@@ -100,6 +117,7 @@ public sealed class HudConfig
                 config.Panels.TryAdd(key, placement);
             }
 
+            config.GameProcessNames ??= CreateDefaultGameProcessNames();
             config.SourcePath = path;
             return config;
         }

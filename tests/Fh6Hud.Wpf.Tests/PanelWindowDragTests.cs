@@ -150,6 +150,11 @@ public sealed class PanelWindowDragTests
             // The status panel must stay reachable even when hidden in config.
             Assert.Equal(Visibility.Visible, presentation.StatusHiddenStillVisible);
 
+            // UI-13: another app in front of the game hides every panel, the status panel too.
+            Assert.Equal(Visibility.Collapsed, presentation.UnfocusedPanel);
+            Assert.Equal(Visibility.Collapsed, presentation.UnfocusedStatus);
+            Assert.Equal(Visibility.Visible, presentation.RefocusedPanel);
+
             Assert.InRange(presentation.ScaledRatio, 1.9, 2.1);
             Assert.InRange(presentation.ClampedRatio, 2.9, 3.1);
         }
@@ -214,6 +219,15 @@ public sealed class PanelWindowDragTests
         status.UpdateLayout();
         status.RenderTick();
         Visibility statusHiddenStillVisible = status.Visibility;
+
+        state.GameFocused = false;
+        panel.RenderTick();
+        status.RenderTick();
+        Visibility unfocusedPanel = panel.Visibility;
+        Visibility unfocusedStatus = status.Visibility;
+        state.GameFocused = true;
+        panel.RenderTick();
+        Visibility refocusedPanel = panel.Visibility;
         status.Close();
 
         placement.AutoHide = false;
@@ -250,6 +264,9 @@ public sealed class PanelWindowDragTests
             afterJitter,
             afterRev,
             statusHiddenStillVisible,
+            unfocusedPanel,
+            unfocusedStatus,
+            refocusedPanel,
             scaledRatio,
             clampedRatio);
     }
@@ -1085,6 +1102,9 @@ public sealed class PanelWindowDragTests
         Visibility AfterJitter,
         Visibility AfterRev,
         Visibility StatusHiddenStillVisible,
+        Visibility UnfocusedPanel,
+        Visibility UnfocusedStatus,
+        Visibility RefocusedPanel,
         double ScaledRatio,
         double ClampedRatio);
 

@@ -32,7 +32,8 @@ must land first.
 | BUG-3 | HUD freezes after menus/loading screens | Open |
 | DATA-6 | Verify tire temperature ranges | Open |
 | UI-11 | Show the selected tire compound | Open |
-| UI-12 – UI-16 | Tray icon, hide when FH6 not focused, settings window, layout mode, themes | Open |
+| UI-12 | Tray icon | Open |
+| UI-14 – UI-16 | Settings window, layout mode, themes | Open |
 | FEAT-1 – FEAT-6 | Laps, grip, under/oversteer, suspension, car info, gearing | Open |
 | DIST-1 | Better packaging | Open |
 | DOC-1 | README rewrite | Open |
@@ -155,10 +156,17 @@ must land first.
     settings and quit) is always reachable.
 
 - [x] **UI-13 — Hide the HUD while FH6 is not focused** *(S, wave 2)*
-  - **Status:** Open.
+  - **Status:** Done.
   - Check the foreground window's process; hide all panels while another
     app is in front, so the overlay does not sit on the desktop or other
     apps. Configurable (on by default).
+  - The frame loop samples `GetForegroundWindow` 4×/s; `GameFocusGate`
+    decides (pure, tested) and `PanelWindow.IsHiddenByPolicy` applies it with
+    the manual and idle hides. The HUD's own windows count as the game; with
+    no game seen running the HUD stays visible so the status panel and its
+    menu stay reachable. Config: `HideWhenGameNotFocused` (default `true`),
+    `GameProcessNames` (default `ForzaHorizon6`). Panels no longer take
+    focus when they re-show (`ShowActivated = false`).
 
 - [x] **UI-14 — Settings window** *(M, wave 2)*
   - **Status:** Open.

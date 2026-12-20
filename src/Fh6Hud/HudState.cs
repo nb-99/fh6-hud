@@ -58,6 +58,12 @@ public sealed class HudState : IDisposable
     /// <summary>True while fresh race telemetry flows (driving, not in menus).</summary>
     public bool Live { get; private set; }
 
+    /// <summary>
+    /// False while another app is in front of the game (UI-13); every panel,
+    /// the status panel included, then hides. Set by the App frame loop.
+    /// </summary>
+    public bool GameFocused { get; set; } = true;
+
     /// <summary>Reason the HUD is not live, for the status panel.</summary>
     public string NoDataMessage { get; private set; } = "FH6 // NO DATA";
 

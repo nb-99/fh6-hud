@@ -78,6 +78,9 @@ public abstract class PanelWindow : Window
         Background = Brushes.Transparent;
         Topmost = true;
         ShowInTaskbar = false;
+        // Re-showing a panel (focus, live data or auto-hide) must not take
+        // keyboard focus from the game.
+        ShowActivated = false;
         ResizeMode = ResizeMode.NoResize;
         SizeToContent = SizeToContent.WidthAndHeight;
         WindowStartupLocation = WindowStartupLocation.Manual;
@@ -376,8 +379,8 @@ public abstract class PanelWindow : Window
     }
 
     /// <summary>
-    /// Decides whether the user's preferences hide the panel this frame: a
-    /// manual hide, or auto-hide after its own data went stale. Runs every frame
+    /// Decides whether the panel is hidden this frame: another app in front of
+    /// the game (UI-13), a manual hide, or auto-hide after its own data went stale. Runs every frame
     /// (even while hidden) so the activity tracker keeps watching for the data
     /// to change again.
     /// </summary>
@@ -390,16 +393,17 @@ public abstract class PanelWindow : Window
             _activity.Observe(ReadActivity(State.Latest!), NowSeconds);
         }
 
+        bool focusHidden = !State.GameFocused;
         bool userHidden = CanHide && placement.Hidden;
         bool idleHidden = live
             && SupportsAutoHide
             && placement.AutoHide
             && _activity?.IsStale(NowSeconds, placement.EffectiveIdleHideSeconds(State.Config.IdleHideSeconds)) == true;
-        bool hidden = userHidden || idleHidden;
+        bool hidden = focusHidden || userHidden || idleHidden;
         if (hidden != _hiddenLastFrame)
         {
             _hiddenLastFrame = hidden;
-            HudLog.Debug($"panel={PanelKey} hidden={hidden} reason={(userHidden ? "user" : idleHidden ? "idle" : "none")}");
+            HudLog.Debug($"panel={PanelKey} hidden={hidden} reason={(focusHidden ? "unfocused" : userHidden ? "user" : idleHidden ? "idle" : "none")}");
         }
 
         return hidden;
