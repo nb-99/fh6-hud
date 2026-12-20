@@ -38,10 +38,18 @@ public sealed class GearRatioTracker
 
     private const float MinSpeedMs = 2f;
 
+    /// <summary>
+    /// Largest |slip ratio| on a driven wheel for a wheel-radius reading.
+    /// FH6 normalizes slip so that 1 is the grip limit; well below it the
+    /// tire rolls almost freely and road speed / wheel speed is the radius.
+    /// </summary>
+    private const float MaxRadiusSlipRatio = 0.1f;
+
     /// <summary>Minimum driven-wheel rotation speed (~2 m/s on a typical wheel).</summary>
     private const float MinWheelRadPerSec = 5f;
 
     private readonly Dictionary<int, GearSamples> _byGear = new();
+    private readonly GearSamples _wheelRadius = new();
     private int _version;
     private int _highestGearSeen;
 
@@ -70,6 +78,8 @@ public sealed class GearRatioTracker
         {
             _highestGearSeen = packet.Gear;
         }
+
+        AddRadiusSample(packet);
 
         if (!IsLearnableGear(packet.Gear)
             || packet.Clutch != 0 // clutch pedal pressed (0..255, 0 = released)
@@ -111,12 +121,52 @@ public sealed class GearRatioTracker
     public int GetSampleCount(int gear) =>
         _byGear.TryGetValue(gear, out var samples) ? samples.Count : 0;
 
+    /// <summary>
+    /// Learned rolling radius of the driven wheels in meters (road speed per
+    /// wheel rotation speed while the tires do not slip), or null while there
+    /// is too little data. Turns a ratio into road speed: <c>rpm / ratio × radius</c>
+    /// is m/s. Learned in any gear, neutral included.
+    /// </summary>
+    public float? DrivenWheelRadiusM =>
+        _wheelRadius.Count >= MinSamplesPerGear ? _wheelRadius.Median : null;
+
     /// <summary>Drops all learned ratios (used on car switch, like the power curve).</summary>
     public void Reset()
     {
         _byGear.Clear();
+        _wheelRadius.Clear();
         _highestGearSeen = 0;
         _version++;
+    }
+
+    private void AddRadiusSample(Fh6Packet p)
+    {
+        if (p.SpeedMs < MinSpeedMs || DrivenWheelsSlip(p))
+        {
+            return;
+        }
+
+        float wheel = DrivenWheelRadPerSec(p);
+        if (!(wheel >= MinWheelRadPerSec))
+        {
+            return;
+        }
+
+        _wheelRadius.Add(p.SpeedMs / wheel);
+    }
+
+    private static bool DrivenWheelsSlip(Fh6Packet p)
+    {
+        bool front = Math.Abs(p.TireSlipRatioFrontLeft) > MaxRadiusSlipRatio
+            || Math.Abs(p.TireSlipRatioFrontRight) > MaxRadiusSlipRatio;
+        bool rear = Math.Abs(p.TireSlipRatioRearLeft) > MaxRadiusSlipRatio
+            || Math.Abs(p.TireSlipRatioRearRight) > MaxRadiusSlipRatio;
+        return p.DrivetrainType switch
+        {
+            0 => front,
+            1 => rear,
+            _ => front || rear,
+        };
     }
 
     /// <summary>
@@ -160,6 +210,13 @@ public sealed class GearRatioTracker
             Array.Sort(_sorted, 0, Count);
             int mid = Count / 2;
             Median = Count % 2 == 1 ? _sorted[mid] : (_sorted[mid - 1] + _sorted[mid]) / 2f;
+        }
+
+        public void Clear()
+        {
+            _next = 0;
+            Count = 0;
+            Median = 0f;
         }
     }
 }

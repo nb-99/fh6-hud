@@ -30,9 +30,10 @@ must land first.
 | FUNC-15 | Configurable timer catalogue | Open |
 | BUG-3 | HUD freezes after menus/loading screens | Open |
 | DATA-6 | Verify tire temperature ranges | Open |
-| UI-12 | Tray icon | Open |
+| UI-12 | Tray icon | In review |
 | UI-14 – UI-16 | Settings window, layout mode, themes | Open |
-| FEAT-1 – FEAT-4, FEAT-6 | Laps, grip, under/oversteer, suspension, gearing | Open |
+| FEAT-1 – FEAT-4 | Laps, grip, under/oversteer, suspension | Open |
+| FEAT-6 | Gearing info | In review |
 | DIST-1 | Better packaging | Open |
 | DOC-1 | README rewrite | Open |
 
@@ -149,10 +150,17 @@ must land first.
     the driver to change it after a car switch (see DATA-7).
 
 - [x] **UI-12 — Tray icon** *(S, wave 2)*
-  - **Status:** Open.
+  - **Status:** In review.
   - In click-through mode, right-click passes to the game, so the hotkey
     is the only way back to the menu. A tray icon with the same menu (plus
     settings and quit) is always reachable.
+  - The panel menu is now a technology-neutral model (`HudMenu` /
+    `HudMenuItem`); the panels render it as a WPF `ContextMenu`, the tray
+    icon (`TrayIcon`, a WinForms `NotifyIcon`) as a `ContextMenuStrip`, so
+    both always list the same items. Click-through is now a checkable item.
+    Double-click on the icon toggles click-through; the tooltip shows it.
+    Also reachable while UI-13 hides every panel. The settings entry waits
+    for the settings window (UI-14).
 
 - [x] **UI-13 — Hide the HUD while FH6 is not focused** *(S, wave 2)*
   - **Status:** Done.
@@ -431,7 +439,13 @@ must land first.
     D = 0 and X = 7 are `[SRC]`; drivetrain 0/1/2 = FWD/RWD/AWD per spec).
 
 - [x] **FEAT-6 — Gearing info** *(S)*
-  - **Status:** Open.
+  - **Status:** In review. A row per gear under the engine panel's power
+    stats: speed at `EngineMaxRpm` and the upshift's RPM drop, taken at the
+    gear's learned shift point (redline until there is one). The driven
+    wheels' rolling radius is learned in `GearRatioTracker` (median of road
+    speed ÷ wheel rotation speed while the driven tires' |slip ratio| is
+    below 0.1); `GearingTable` computes the rows. The current gear is
+    highlighted; the grid stays hidden until a value is known.
   - Speed at redline per gear and the RPM drop per upshift, from the learned
     ratios. Since BUG-5 the ratios are rpm per driven-wheel rad/s, so the
     speed needs the driven wheels' radius too (road speed ÷ wheel rotation
@@ -557,7 +571,7 @@ Wave 2 (2026-12-20), proposed order:
 1. **Finish in-flight work:** FUNC-11 + UI-10 (PR #23) and BUG-4
    (PR #27) are merged, BUG-5 and FUNC-12 are done; BUG-3 is still open.
 2. **Quick wins:** FUNC-13, UI-11, UI-13, FEAT-5 are done; UI-12 and
-   FEAT-6 are open.
+   FEAT-6 are in review.
 3. **New panels:** FEAT-1 (laps), FEAT-2 + FEAT-3 (grip, under/oversteer),
    FEAT-4 (suspension).
 4. **Configuration:** FUNC-15, UI-14, UI-15, UI-16 (UI-14 first: the

@@ -123,6 +123,13 @@
                                Foreground="{StaticResource SecondaryBrush}"/>
                 </StackPanel>
             </Grid>
+
+            <!-- Gearing info (FEAT-6): speed at the redline and the RPM drop of
+                 each upshift, one column per gear, built in code-behind once
+                 the first ratio and the wheel radius are learned. -->
+            <Grid x:Name="GearingGrid"
+                  Margin="0,10,0,0"
+                  Visibility="Collapsed"/>
         </StackPanel>
     </Border>
 </fh6:PanelWindow>

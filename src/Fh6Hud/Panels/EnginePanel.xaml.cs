@@ -17,6 +17,7 @@ public partial class EnginePanel : PanelWindow
 {
     private readonly SolidColorBrush _accentBrush;
     private readonly SolidColorBrush _mutedBrush;
+    private readonly SolidColorBrush _secondaryBrush;
     private int _renderedPowerCurveVersion = -1;
 
     // Canvas size the curve points were last built for. A resize changes the
@@ -39,6 +40,10 @@ public partial class EnginePanel : PanelWindow
     private double _bandHeight = -1;
     private float _bandMaxRpm = -1;
 
+    // Gearing grid cells, one entry per gear column; rebuilt when the number
+    // of gears seen changes, otherwise only their texts are updated.
+    private readonly List<(TextBlock Gear, TextBlock Speed, TextBlock Drop)> _gearingCells = new();
+
     public EnginePanel(HudState state)
         : base(state, PanelKeys.Engine)
     {
@@ -46,6 +51,7 @@ public partial class EnginePanel : PanelWindow
 
         _accentBrush = (SolidColorBrush)FindResource("AccentBrush");
         _mutedBrush = (SolidColorBrush)FindResource("MutedBrush");
+        _secondaryBrush = (SolidColorBrush)FindResource("SecondaryBrush");
     }
 
     protected override bool SupportsAutoHide => true;
@@ -80,6 +86,98 @@ public partial class EnginePanel : PanelWindow
         SetText(CurPsText, $"{PowerCurveTracker.WattsToPs(packet.PowerWatts):F0} PS");
         UpdatePowerCurveDot(packet.CurrentEngineRpm, packet.PowerWatts);
         UpdateShiftHint(packet);
+        UpdateGearing(packet);
+    }
+
+    /// <summary>
+    /// Fills the gearing grid (FEAT-6): per gear the speed at the redline and
+    /// the RPM drop of the upshift into the next gear. Hidden until at least
+    /// one value is known; the current gear's column is highlighted.
+    /// </summary>
+    private void UpdateGearing(Fh6Packet packet)
+    {
+        var rows = GearingTable.Compute(State.GearRatios, State.ShiftAdvisor, packet.EngineMaxRpm);
+        bool any = rows.Any(r => r.RedlineKmh is not null || r.UpshiftDropRpm is not null);
+        var visibility = any ? Visibility.Visible : Visibility.Collapsed;
+        if (GearingGrid.Visibility != visibility)
+        {
+            GearingGrid.Visibility = visibility;
+        }
+
+        if (!any)
+        {
+            return;
+        }
+
+        if (_gearingCells.Count != rows.Count)
+        {
+            BuildGearingGrid(rows.Count);
+        }
+
+        for (int i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            var cells = _gearingCells[i];
+            SetText(cells.Speed, GearingSpeedText(row.RedlineKmh));
+            SetText(cells.Drop, GearingDropText(row.UpshiftDropRpm));
+            var brush = row.Gear == packet.Gear ? _accentBrush : _mutedBrush;
+            if (!ReferenceEquals(cells.Gear.Foreground, brush))
+            {
+                cells.Gear.Foreground = brush;
+                cells.Speed.Foreground = row.Gear == packet.Gear ? _accentBrush : _secondaryBrush;
+            }
+        }
+    }
+
+    internal static string GearingSpeedText(float? kmh) =>
+        kmh is { } v ? string.Create(CultureInfo.InvariantCulture, $"{v:F0}") : "--";
+
+    internal static string GearingDropText(float? dropRpm) =>
+        dropRpm is { } v ? string.Create(CultureInfo.InvariantCulture, $"-{v:F0}") : "";
+
+    private void BuildGearingGrid(int gears)
+    {
+        GearingGrid.Children.Clear();
+        GearingGrid.ColumnDefinitions.Clear();
+        GearingGrid.RowDefinitions.Clear();
+        _gearingCells.Clear();
+
+        GearingGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        for (int i = 0; i < 3; i++)
+        {
+            GearingGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        }
+
+        AddGearingCell("GEAR", 0, 0, _mutedBrush, HorizontalAlignment.Left);
+        AddGearingCell("KM/H", 1, 0, _mutedBrush, HorizontalAlignment.Left);
+        AddGearingCell("DROP", 2, 0, _mutedBrush, HorizontalAlignment.Left);
+
+        for (int gear = 1; gear <= gears; gear++)
+        {
+            GearingGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            _gearingCells.Add((
+                AddGearingCell(gear.ToString(CultureInfo.InvariantCulture), 0, gear, _mutedBrush),
+                AddGearingCell("--", 1, gear, _secondaryBrush),
+                AddGearingCell("", 2, gear, _mutedBrush)));
+        }
+    }
+
+    private TextBlock AddGearingCell(string text, int row, int column, Brush brush,
+        HorizontalAlignment alignment = HorizontalAlignment.Right)
+    {
+        var block = new TextBlock
+        {
+            Text = text,
+            FontFamily = (FontFamily)FindResource("DigitFont"),
+            FontSize = 11,
+            Foreground = brush,
+            HorizontalAlignment = alignment,
+            Margin = new Thickness(column == 0 ? 0 : 4, 0, 0, 0),
+        };
+        Grid.SetRow(block, row);
+        Grid.SetColumn(block, column);
+        GearingGrid.Children.Add(block);
+        return block;
     }
 
     private void UpdateShiftHint(Fh6Packet packet)

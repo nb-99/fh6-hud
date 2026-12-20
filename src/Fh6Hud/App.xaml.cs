@@ -25,6 +25,7 @@ public partial class App : Application, IDisposable
     private DispatcherTimer? _frameTimer;
     private readonly GameFocusGate _focusGate = new();
     private readonly ForegroundWatcher _foreground = new();
+    private TrayIcon? _tray;
 
     // Counters for the watchdog: render ticks since last interval, and the
     // listener's packet counter at the previous interval.
@@ -69,6 +70,8 @@ public partial class App : Application, IDisposable
         {
             panel.Show();
         }
+
+        _tray = new TrayIcon(HudMenu.Build(_state));
 
         // A dispatcher timer drives the frame loop, not CompositionTarget.Rendering.
         // WPF raises Rendering only when something on screen is dirty, so a HUD
@@ -239,6 +242,7 @@ public partial class App : Application, IDisposable
     {
         GC.SuppressFinalize(this);
         _frameTimer?.Stop();
+        _tray?.Dispose();
         _watchdog?.Dispose();
         _foreground.Dispose();
         _state?.Dispose();

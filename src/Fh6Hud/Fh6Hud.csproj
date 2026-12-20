@@ -6,7 +6,18 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <!-- Only for the tray icon (NotifyIcon); see TrayIcon.cs. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>Assets\fh6-hud.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WinForms is used in TrayIcon.cs only; its implicit usings would make
+         WPF types (Brush, Point, MenuItem, ...) ambiguous everywhere else. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <EmbeddedResource Include="Assets\fh6-hud.ico" LogicalName="Fh6Hud.Assets.fh6-hud.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Fh6Hud.Telemetry\Fh6Hud.Telemetry.csproj" />

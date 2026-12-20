@@ -29,8 +29,8 @@ public sealed class HudState : IDisposable
     {
         LearnedDataActions =
         [
-            new HudMenuAction("Reset power curve (this car)", ResetPowerCurve),
-            new HudMenuAction("Reset learned shift data", ResetLearnedShiftData),
+            new HudMenuItem("Reset power curve (this car)") { Execute = ResetPowerCurve },
+            new HudMenuItem("Reset learned shift data") { Execute = ResetLearnedShiftData },
         ];
     }
 
@@ -62,9 +62,9 @@ public sealed class HudState : IDisposable
 
     /// <summary>
     /// Manual resets of the learned car data, as UI-agnostic commands so the
-    /// panel context menu (and later a tray menu) can list them.
+    /// panel context menu and the tray menu can list them.
     /// </summary>
-    public IReadOnlyList<HudMenuAction> LearnedDataActions { get; }
+    public IReadOnlyList<HudMenuItem> LearnedDataActions { get; }
 
     public SpeedIntervalTimer Timer0To100 { get; } = new(3f, 100f);
 
@@ -185,6 +185,30 @@ public sealed class HudState : IDisposable
         Timer0To100.ResetAll();
         Timer100To200.ResetAll();
         Timer200To300.ResetAll();
+    }
+
+    public void TogglePanelHidden(string key)
+    {
+        var placement = Config.Panels[key];
+        placement.Hidden = !placement.Hidden;
+        Config.Save();
+    }
+
+    public void TogglePanelAutoHide(string key)
+    {
+        var placement = Config.Panels[key];
+        placement.AutoHide = !placement.AutoHide;
+        Config.Save();
+    }
+
+    public void ShowPanels(IEnumerable<string> keys)
+    {
+        foreach (var key in keys)
+        {
+            Config.Panels[key].Hidden = false;
+        }
+
+        Config.Save();
     }
 
     /// <summary>Clears the current car's power curve (e.g. after an engine tune).</summary>
