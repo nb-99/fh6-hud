@@ -97,8 +97,8 @@ must land first.
 
 - [ ] **UI-1 — Live packet rate + error count in footer** *(S)*
   - **Declined:** a permanent Hz readout spends screen space on a rare
-    diagnostic. The existing stale status ("NO DATA | DRIVING?") already
-    covers broken input. Counters stay available in `UdpTelemetryListener`
+    diagnostic. The existing status ("NO DATA", "WAITING FOR TELEMETRY ·
+    UDP n") already covers broken input. Counters stay available in `UdpTelemetryListener`
     if ever needed.
 
 - [x] **UI-2 — Gear readout** *(S, rescoped)*
@@ -263,7 +263,8 @@ must land first.
     shift: `P(rpm) <= P(rpm * ratio_{n+1}/ratio_n)`; no crossover → redline.
   - `GearRatioTracker` learns per-gear rpm-per-(m/s) from telemetry (gated on
     clutch engaged, speed, driven-wheel slip via `DrivetrainType`), saturated
-    mean re-converges on gearing changes. `ShiftPointAdvisor` caches per-gear
+    mean re-converges on gearing changes (BUG-5 replaced this with rpm per
+    driven-wheel rad/s and a median). `ShiftPointAdvisor` caches per-gear
     points on curve/ratio versions, latches with hysteresis. Display: shift
     RPM in the engine panel title + flashing shift lights (see FUNC-9).
   - Declined: pre-shift margin for shift time (redline fallback only),
@@ -418,7 +419,7 @@ must land first.
     bottoming-out counter (travel at ~1.0) per corner, resettable. A key
     tuning aid for spring and ride-height changes.
 
-- [x] **FEAT-5 — Car info chip** *(S)*
+- [x] **FEAT-5 — Car info** *(S)*
   - **Status:** Done, then moved. The first version put class and PI next to
     the gear, which read as noise there. The car info now lives in the status
     panel ("S1 845 · AWD · 8 CYL" while live), which was cleaned up at the
@@ -431,8 +432,11 @@ must land first.
 
 - [x] **FEAT-6 — Gearing info** *(S)*
   - **Status:** Open.
-  - Speed at redline per gear (`EngineMaxRpm / ratio`, ratios are RPM per
-    m/s) and the RPM drop per upshift, from the learned ratios. Fits into
+  - Speed at redline per gear and the RPM drop per upshift, from the learned
+    ratios. Since BUG-5 the ratios are rpm per driven-wheel rad/s, so the
+    speed needs the driven wheels' radius too (road speed ÷ wheel rotation
+    speed while not slipping): `EngineMaxRpm / ratio × radius`. The RPM drop
+    needs only the ratio step. Fits into
     the engine panel (e.g. a compact row under the power curve) or the
     speed panel; no new panel.
 
@@ -551,8 +555,9 @@ must land first.
 Wave 2 (2026-12-20), proposed order:
 
 1. **Finish in-flight work:** FUNC-11 + UI-10 (PR #23) and BUG-4
-   (PR #27) are merged; BUG-3 is still open.
-2. **Quick wins:** FUNC-13, UI-11, UI-12, UI-13, FEAT-5, FEAT-6.
+   (PR #27) are merged, BUG-5 and FUNC-12 are done; BUG-3 is still open.
+2. **Quick wins:** FUNC-13, UI-11, UI-13, FEAT-5 are done; UI-12 and
+   FEAT-6 are open.
 3. **New panels:** FEAT-1 (laps), FEAT-2 + FEAT-3 (grip, under/oversteer),
    FEAT-4 (suspension).
 4. **Configuration:** FUNC-15, UI-14, UI-15, UI-16 (UI-14 first: the
@@ -601,8 +606,8 @@ Wave 2 (2026-12-20), proposed order:
     point of 4025 RPM on a curve sampled to 4000).
   - **Fix:** the scan stops at the last sampled bucket, and the redline
     fallback (no crossover) counts only when the curve has data in the top
-    5% of the rev range. Until then the gear stays "learning", so the FUNC-12
-    indicator shows. A driver who always shifts early needs to rev one gear
+    5% of the rev range (10% since BUG-5). Until then the gear stays
+    "learning", and the engine title says what is missing (FUNC-12). A driver who always shifts early needs to rev one gear
     out once. Found while writing the FUNC-12 tests; reported again in the
     PR #27 review.
 
