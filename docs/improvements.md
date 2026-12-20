@@ -608,6 +608,19 @@ Wave 2 (2026-12-20), proposed order:
     slip cannot bend, and each gear reports the median of its last 200
     readings, so the brief clutch slip at a launch is outvoted. `HudState`
     also stops feeding the same packet again on every UI frame.
+  - **Second cause (same symptom, also 2→3 needing extra pulls):** the
+    advisor scans from the power peak and gave up as soon as the post-shift
+    RPM had no power data. For 1→2 that landing point (peak × ratio step)
+    lies below anything a normal drive samples: the launch is skipped while
+    boost settles and every real landing is higher, because you shift above
+    the peak. The low-rev rule from `98a521e` is back: below the peak, power
+    rises with RPM, so an unsampled landing point makes at most the lowest
+    sampled power, and the scan carries on while the current gear makes at
+    least that.
+  - **By design:** a shift point still needs power data in the top 5% of
+    the rev range once per car (any gear, one pull). Without it, a crossover
+    above the highest RPM you reached cannot be told from "shift at
+    redline" (BUG-4).
 
 - [x] **BUG — "Moving" redline zone in the rev bar** *(2026-08-07)*
   - **Symptom:** the red revlimiter band "moves left into the blue current

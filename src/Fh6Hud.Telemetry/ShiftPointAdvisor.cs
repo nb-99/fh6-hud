@@ -262,6 +262,13 @@ public sealed class ShiftPointAdvisor
             return null;
         }
 
+        // Lowest sampled bucket: below it the curve is unknown. Low revs are
+        // rarely sampled (launch boost settling, the skip after each shift),
+        // and the 1→2 upshift lands lowest of all.
+        int firstSampled = FirstSampledBucket();
+        float firstSampledRpm = firstSampled * PowerCurveTracker.BucketRpm;
+        float lowestSampledPower = _curve.Buckets[firstSampled];
+
         float scanEndRpm = Math.Min(maxRpm, lastSampled * PowerCurveTracker.BucketRpm);
         for (float rpm = Math.Max(peakRpm, PowerCurveTracker.BucketRpm); rpm <= scanEndRpm; rpm += StepRpm)
         {
@@ -271,11 +278,20 @@ public sealed class ShiftPointAdvisor
                 continue; // current-gear region not sampled yet; keep scanning
             }
 
-            float powerAfter = PowerAt(rpm * stepDown);
+            float landingRpm = rpm * stepDown;
+            float powerAfter = PowerAt(landingRpm);
             if (powerAfter <= 0f)
             {
-                // Next gear's post-shift RPM range has never been sampled:
-                // refuse to guess for this gear rather than default to redline.
+                // The post-shift RPM is below the sampled range. Below the
+                // peak, power rises with RPM, so the next gear makes at most
+                // the lowest sampled power there. While the current gear
+                // makes at least that much, shifting cannot pay off yet: keep
+                // scanning. Otherwise it is unknown: refuse to guess.
+                if (landingRpm < firstSampledRpm && firstSampledRpm < peakRpm && powerNow >= lowestSampledPower)
+                {
+                    continue;
+                }
+
                 return null;
             }
 
@@ -297,6 +313,21 @@ public sealed class ShiftPointAdvisor
 
     /// <summary>Power at an RPM across unsampled gaps; 0 where the curve has no data.</summary>
     private float PowerAt(float rpm) => _curve.PowerAt(rpm);
+
+    /// <summary>Index of the lowest bucket with power data, or -1 when the curve is empty.</summary>
+    private int FirstSampledBucket()
+    {
+        var buckets = _curve.Buckets;
+        for (int i = 0; i < buckets.Count; i++)
+        {
+            if (buckets[i] > 0f)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
 
     /// <summary>Index of the highest bucket with power data, or -1 when the curve is empty.</summary>
     private int LastSampledBucket()
