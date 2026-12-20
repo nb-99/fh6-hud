@@ -239,7 +239,9 @@ docs/fh6-data-out.md        official FH6 Data Out spec snapshot
   switch cars. If the power curve keeps falling after its peak, the upshift
   point sits below redline; if the car pulls flat to the limiter, shifting at
   redline *is* optimal and the six lights run up to red before the cue turns
-  all-red and blinks there. The downshift light additionally requires a real
+  all-red and blinks there. That redline point needs power data from the top
+  5% of the rev range: if you always shift earlier, rev one gear out to the
+  limiter once. The downshift light additionally requires a real
   power gain (≥1.5%) and keeps 400 RPM of headroom below the lower gear's
   shift point, so it stays quiet near the boundary, on flat power curves, and
   right after an upshift at the limiter (no shift-down-into-limiter bounce).

@@ -32,7 +32,7 @@ must land first.
 | FUNC-13 | Manual reset of the current car's learned data | Open |
 | FUNC-15 | Configurable timer catalogue | Open |
 | BUG-3 | HUD freezes after menus/loading screens | Open |
-| BUG-4 | Redline shift point from a partly learned power curve | Open |
+| BUG-4 | Redline shift point from a partly learned power curve | Implemented, not merged (PR #27) |
 | DATA-6 | Verify tire temperature ranges | Open |
 | UI-11 | Show the selected tire compound | Open |
 | UI-12 – UI-16 | Tray icon, hide when FH6 not focused, settings window, layout mode, themes | Open |
@@ -569,7 +569,7 @@ Wave 2 (2026-12-20), proposed order:
     confirmed fixed: check `hud.log` after the next freeze.
 
 - [x] **BUG-4 — Redline shift point from a partly learned power curve** *(wave 2)*
-  - **Status:** Open.
+  - **Status:** Implemented, not merged (PR #27).
   - **Symptom:** before the curve covers the upper rev range (e.g. only
     sampled up to 4000 RPM), the advisor reports a shift point at the
     redline for gears whose ratios are known, instead of "still learning".
@@ -579,9 +579,16 @@ Wave 2 (2026-12-20), proposed order:
     crossover: redline is optimal"), even when most of the scanned range
     was never sampled. The peak itself is only the highest sampled bucket,
     so with a partial curve it sits at the edge of the data.
-  - **Fix idea:** return null (learning) unless the curve covers the range
-    from the peak to the redline (or to the crossover found), allowing small
-    bridged gaps. Found while writing the FUNC-12 tests.
+  - A second effect of the same cause: the old bucket interpolation reads the
+    RPMs just past the last sampled bucket as power falling toward zero, so
+    the scan found a fake crossover at the edge of the data (e.g. a shift
+    point of 4025 RPM on a curve sampled to 4000).
+  - **Fix:** the scan stops at the last sampled bucket, and the redline
+    fallback (no crossover) counts only when the curve has data in the top
+    5% of the rev range. Until then the gear stays "learning", so the FUNC-12
+    indicator shows. A driver who always shifts early needs to rev one gear
+    out once. Found while writing the FUNC-12 tests; reported again in the
+    PR #27 review.
 
 - [x] **BUG — "Moving" redline zone in the rev bar** *(2026-08-07)*
   - **Symptom:** the red revlimiter band "moves left into the blue current

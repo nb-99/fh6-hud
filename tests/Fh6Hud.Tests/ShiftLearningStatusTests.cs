@@ -151,6 +151,25 @@ public class ShiftLearningStatusTests
     }
 
     [Fact]
+    public void CurveEndingBelowRedline_IsStillLearning()
+    {
+        // BUG-4: sampled only up to 4000 RPM, the scan above it found no
+        // crossover because it had no data. That must not count as a
+        // redline shift point.
+        var ratios = new GearRatioTracker();
+        Feed(ratios, gear: 1, rpm: 6000f, speedMs: 20f, GearRatioTracker.MinSamplesPerGear);
+        Feed(ratios, gear: 2, rpm: 6000f, speedMs: 30f, GearRatioTracker.MinSamplesPerGear);
+        var curve = Curve(toRpm: 4000f);
+        var advisor = new ShiftPointAdvisor(curve, ratios);
+        advisor.Recalculate(MaxRpm);
+
+        Assert.Null(advisor.GetShiftRpm(1));
+        var status = advisor.GetLearningStatus(1);
+        Assert.Equal(ShiftLearningStage.PowerCurve, status.Stage);
+        Assert.True(status.IsLearning);
+    }
+
+    [Fact]
     public void Progress_StaysBelowOneWithoutAShiftPoint()
     {
         // Full curve and full ratios, but the ratios are inconsistent

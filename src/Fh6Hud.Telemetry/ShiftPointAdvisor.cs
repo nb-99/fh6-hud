@@ -37,6 +37,12 @@ public sealed class ShiftPointAdvisor
     /// </summary>
     private const float DownshiftSafetyMarginRpm = 400f;
 
+    /// <summary>
+    /// Share of the rev range at the top that must have power data before the
+    /// redline counts as a proven shift point (no crossover found).
+    /// </summary>
+    private const float RedlineCoverageFraction = 0.05f;
+
     /// <summary>Highest progress reported while a gear has no shift point yet.</summary>
     private const float LearningProgressCap = 0.95f;
 
@@ -273,8 +279,18 @@ public sealed class ShiftPointAdvisor
         }
 
         // Before the power peak, power still rises with RPM, so a crossover is
-        // impossible there — scan from the peak toward redline.
-        for (float rpm = Math.Max(peakRpm, PowerCurveTracker.BucketRpm); rpm <= maxRpm; rpm += StepRpm)
+        // impossible there — scan from the peak toward redline. Stop at the
+        // last sampled bucket: past it the curve is unknown, and interpolating
+        // toward the empty buckets would look like falling power (a fake
+        // crossover right at the edge of the data).
+        int lastSampled = LastSampledBucket();
+        if (lastSampled < 0)
+        {
+            return null;
+        }
+
+        float scanEndRpm = Math.Min(maxRpm, lastSampled * PowerCurveTracker.BucketRpm);
+        for (float rpm = Math.Max(peakRpm, PowerCurveTracker.BucketRpm); rpm <= scanEndRpm; rpm += StepRpm)
         {
             float powerNow = PowerAt(rpm);
             if (powerNow <= 0f)
@@ -299,7 +315,11 @@ public sealed class ShiftPointAdvisor
             }
         }
 
-        return maxRpm; // no crossover: redline is optimal for this gear
+        // No crossover: redline is optimal for this gear, but only if the curve
+        // was actually sampled up to near the redline. Otherwise the scan
+        // skipped the unknown range and "no crossover" means "no data yet".
+        float sampledTopRpm = (lastSampled + 1) * PowerCurveTracker.BucketRpm;
+        return sampledTopRpm >= maxRpm * (1f - RedlineCoverageFraction) ? maxRpm : null;
     }
 
     /// <summary>Bucket-interpolated power at an RPM; 0 where the curve has no samples.</summary>
@@ -320,6 +340,21 @@ public sealed class ShiftPointAdvisor
 
         float fraction = position - lower;
         return buckets[lower] + (buckets[lower + 1] - buckets[lower]) * fraction;
+    }
+
+    /// <summary>Index of the highest bucket with power data, or -1 when the curve is empty.</summary>
+    private int LastSampledBucket()
+    {
+        var buckets = _curve.Buckets;
+        for (int i = buckets.Count - 1; i >= 0; i--)
+        {
+            if (buckets[i] > 0f)
+            {
+                return i;
+            }
+        }
+
+        return -1;
     }
 
     private float RatioProgress(int gear) =>
