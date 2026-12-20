@@ -30,7 +30,6 @@ must land first.
 | FUNC-13 | Manual reset of the current car's learned data | Open |
 | FUNC-15 | Configurable timer catalogue | Open |
 | BUG-3 | HUD freezes after menus/loading screens | Open |
-| BUG-4 | Redline shift point from a partly learned power curve | Implemented, not merged (PR #27) |
 | DATA-6 | Verify tire temperature ranges | Open |
 | UI-11 | Show the selected tire compound | Open |
 | UI-12 – UI-16 | Tray icon, hide when FH6 not focused, settings window, layout mode, themes | Open |
@@ -284,7 +283,8 @@ must land first.
     guarantees the post-shift RPM stays clear of the lower gear's shift
     point/redline. Also tightened the upshift crossover from `<=` to `<`
     (equal power = no benefit; flat curves previously "shifted at idle").
-  - UI: a big flashing pill in the engine panel — red "▲ UPSHIFT" (≥80%
+  - UI: a big flashing pill, first in the engine panel and now in the
+    shift-cue panel (UI-18) — red "▲ UPSHIFT" (≥80%
     throttle) / blue "▼ DOWNSHIFT" (≥50% throttle); the title keeps the
     steady "SHIFT @ n" hint. Flicker-free: Hidden (not Collapsed) while
     blinking.
@@ -497,12 +497,9 @@ must land first.
   - **Declined for now:** depends on ARCH-2, which is deferred.
 
 - [x] **CI-1 — GitHub Actions workflow** *(S, done)*
-  - **Implemented:** `.github/workflows/ci.yml` runs `dotnet test
-    Fh6Hud.slnx` on `windows-latest` for every push to `main` and PR.
-  - **Follow-up (after ARCH-1):** add a fast `ubuntu-latest` job for
-    parser/timer/config tests once `Fh6Hud.Telemetry` is a plain `net10.0`
-    library; keep the Windows job for the full solution.
-  - *Depends on (follow-up only):* ARCH-1.
+  - `.github/workflows/ci.yml` runs on every push to `main` and every PR:
+    the full validation on `windows-latest`, and the library tests on
+    `ubuntu-latest` (the follow-up enabled by ARCH-1).
 
 - [x] **CI-2 — Hooks and validation** *(S, from TODO.md, done in issue #4)*
   - `scripts/validate.ps1` (whitespace, IDE0055, Release build, tests) runs
@@ -524,8 +521,8 @@ must land first.
 
 Wave 2 (2026-12-20), proposed order:
 
-1. **Finish in-flight work:** FUNC-11 + UI-10 (PR #23, merged), BUG-3,
-   BUG-4.
+1. **Finish in-flight work:** FUNC-11 + UI-10 (PR #23) and BUG-4
+   (PR #27) are merged; BUG-3 is still open.
 2. **Quick wins:** FUNC-13, UI-11, UI-12, UI-13, FEAT-5, FEAT-6.
 3. **New panels:** FEAT-1 (laps), FEAT-2 + FEAT-3 (grip, under/oversteer),
    FEAT-4 (suspension).
@@ -559,7 +556,7 @@ Wave 2 (2026-12-20), proposed order:
     confirmed fixed: check `hud.log` after the next freeze.
 
 - [x] **BUG-4 — Redline shift point from a partly learned power curve** *(wave 2)*
-  - **Status:** Implemented, not merged (PR #27).
+  - Done in PR #27.
   - **Symptom:** before the curve covers the upper rev range (e.g. only
     sampled up to 4000 RPM), the advisor reports a shift point at the
     redline for gears whose ratios are known, instead of "still learning".
