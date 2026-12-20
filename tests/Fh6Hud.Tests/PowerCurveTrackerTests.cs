@@ -207,6 +207,99 @@ public class PowerCurveTrackerTests
         Assert.Equal(400_000f, tracker.MaxPowerW);
     }
 
+    private static Fh6Packet Clutched(float rpm, float powerW, uint timestampMs, byte accel) =>
+        Fh6Packet.Parse(new Fh6PacketBuilder()
+            .IsRaceOn(1)
+            .EngineMaxRpm(7000f)
+            .CurrentEngineRpm(rpm)
+            .PowerWatts(powerW)
+            .TimestampMs(timestampMs)
+            .Accel(accel)
+            .Clutch(255)
+            .Gear(3)
+            .Build())!;
+
+    [Fact]
+    public void LongLiftWithTheClutchHeld_StillWaitsForBoost()
+    {
+        var tracker = new PowerCurveTracker();
+        tracker.Configure(7000f);
+        Drive(tracker, 5000f, 400_000f, fromMs: 0, toMs: 2000);
+
+        // Lift for a second with the clutch in, then clutch out at full throttle.
+        tracker.Observe(Clutched(5000f, 0f, 2016, accel: 0));
+        tracker.Observe(Clutched(5000f, 0f, 3000, accel: 0));
+        Drive(tracker, 4000f, 150_000f, fromMs: 3100, toMs: 3600);
+
+        Assert.Equal(0f, tracker.Buckets[40]);
+    }
+
+    [Fact]
+    public void ShortLiftDuringTheBoostWait_KeepsWaiting()
+    {
+        var tracker = new PowerCurveTracker();
+        tracker.Configure(7000f);
+        Drive(tracker, 3000f, 100_000f, fromMs: 0, toMs: 100);
+        tracker.Observe(Sample(3000f, 0f, 116, accel: 0));
+        Drive(tracker, 3000f, 100_000f, fromMs: 200, toMs: 900);
+        Assert.Equal(0f, tracker.Buckets[30]);
+
+        // The original deadline (1000 ms) still applies.
+        Drive(tracker, 3000f, 200_000f, fromMs: 1000, toMs: 1000);
+        Assert.Equal(200_000f, tracker.Buckets[30]);
+    }
+
+    [Fact]
+    public void EndRun_ForgetsAPendingGearChange()
+    {
+        // Telemetry stops right after a shift; the game's clock restarts lower.
+        var tracker = new PowerCurveTracker();
+        tracker.Configure(7000f);
+        Drive(tracker, 6500f, 400_000f, fromMs: 50_000, toMs: 52_000);
+        tracker.Observe(Sample(4500f, 300_000f, 52_016, gear: 4));
+        tracker.EndRun();
+
+        for (uint t = 0; t <= 1100; t += 16)
+        {
+            tracker.Observe(Sample(4500f, 300_000f, t, gear: 4));
+        }
+
+        Assert.Equal(300_000f, tracker.Buckets[45]);
+    }
+
+    [Fact]
+    public void BouncingAcrossABucketEdge_CountsAsOnePass()
+    {
+        // Two good passes, then one pull that hovers on the 5000 RPM edge
+        // with a bad reading: it must get one vote, not one per crossing.
+        var tracker = new PowerCurveTracker();
+        tracker.Configure(7000f);
+        uint t = DrivePass(tracker, 5000f, 400_000f, fromMs: 0);
+        t = DrivePass(tracker, 5000f, 400_000f, t);
+
+        tracker.Observe(Sample(5000f, 0f, t, accel: 0));
+        t += 1000;
+        for (int i = 0; i < 150; i++, t += 16)
+        {
+            tracker.Observe(Sample(i % 2 == 0 ? 5000f : 4999f, 900_000f, t));
+        }
+
+        Assert.Equal(400_000f, tracker.Buckets[50]);
+    }
+
+    [Fact]
+    public void SteadyPower_DoesNotSignalAChange()
+    {
+        var tracker = new PowerCurveTracker();
+        tracker.Configure(7000f);
+        Drive(tracker, 3000f, 200_000f, fromMs: 0, toMs: 1100);
+        int version = tracker.Version;
+
+        Drive(tracker, 3000f, 200_000f, fromMs: 1116, toMs: 2000);
+
+        Assert.Equal(version, tracker.Version);
+    }
+
     [Fact]
     public void ClutchPressed_IsNotRecorded()
     {

@@ -8,8 +8,9 @@ namespace Fh6Hud.Telemetry;
 /// <remarks>
 /// <list type="bullet">
 /// <item><see cref="Observe"/> is the telemetry path. Each full-throttle sample
-/// is recorded into its 100 RPM bucket. A <b>pass</b> is one continuous stay
-/// of the engine in a bucket; its value is the median of its samples (the
+/// is recorded into its 100 RPM bucket. A <b>pass</b> is one visit of a bucket
+/// per gear and full-throttle run (RPM bouncing across a bucket edge does not
+/// start new passes); its value is the median of its samples (the
 /// last <see cref="SamplesPerPass"/>). Each bucket keeps its last
 /// <see cref="PassesPerBucket"/> pass values and shows their <b>median</b>.
 /// A single odd frame is outvoted inside its pass, and a whole odd pass (a
@@ -62,8 +63,11 @@ public sealed class PowerCurveTracker
     private int[] _passSampleCount = Array.Empty<int>();
     private int[] _passSampleNext = Array.Empty<int>();
 
-    // Bucket of the last recorded sample; a sample in any other bucket starts a new pass there.
-    private int _lastRecordedBucket = -1;
+    // Segment = one gear within one full-throttle run. A bucket's pass in
+    // progress belongs to the segment stored here; a sample from a newer
+    // segment starts a new pass.
+    private int[] _bucketSegment = Array.Empty<int>();
+    private int _segment;
 
     private float _maxRpm;
     private float _maxPowerW;
@@ -150,6 +154,7 @@ public sealed class PowerCurveTracker
 
     /// <summary>
     /// Records one power sample into its bucket, without the settle rules.
+    /// All samples between telemetry runs belong to one pass per bucket.
     /// Returns false when the curve is not configured or the power is not positive.
     /// </summary>
     public bool AddSample(float rpm, float powerW)
@@ -187,24 +192,11 @@ public sealed class PowerCurveTracker
         {
             _gearSettling = true;
             _gearChangedAtMs = packet.TimestampMs;
-            _lastRecordedBucket = -1;
+            _segment++;
         }
 
-        if (packet.Clutch != 0 || !GearRatioTracker.IsLearnableGear(packet.Gear))
-        {
-            return; // clutch in, neutral or reverse: no drive, power reading is meaningless
-        }
-
-        if (_gearSettling)
-        {
-            if (ElapsedMs(_gearChangedAtMs, packet.TimestampMs) < GearChangeSettleMs)
-            {
-                return; // power is cut or recovering right after the shift
-            }
-
-            _gearSettling = false;
-        }
-
+        // Throttle state first, so a lift is noticed even while the samples
+        // themselves are skipped below (e.g. lifting with the clutch held).
         if (packet.Accel < FullThrottleAccel)
         {
             if (_fullThrottle)
@@ -232,6 +224,21 @@ public sealed class PowerCurveTracker
             _settled = true;
         }
 
+        if (packet.Clutch != 0 || !GearRatioTracker.IsLearnableGear(packet.Gear))
+        {
+            return; // clutch in, neutral or reverse: no drive, power reading is meaningless
+        }
+
+        if (_gearSettling)
+        {
+            if (ElapsedMs(_gearChangedAtMs, packet.TimestampMs) < GearChangeSettleMs)
+            {
+                return; // power is cut or recovering right after the shift
+            }
+
+            _gearSettling = false;
+        }
+
         if (!(packet.PowerWatts > 0f))
         {
             return;
@@ -246,7 +253,9 @@ public sealed class PowerCurveTracker
     /// </summary>
     public void EndRun()
     {
-        _lastRecordedBucket = -1;
+        _segment++;
+        _hasObserved = false; // the game's clock may restart; forget the last timestamp and gear
+        _gearSettling = false;
         _fullThrottle = false;
         _hasRelease = false;
         _settled = false;
@@ -309,37 +318,43 @@ public sealed class PowerCurveTracker
         _passSamples = new float[count * SamplesPerPass];
         _passSampleCount = new int[count];
         _passSampleNext = new int[count];
-        _lastRecordedBucket = -1;
+        _bucketSegment = new int[count];
+        Array.Fill(_bucketSegment, -1);
     }
 
     private void StartRun(uint nowMs)
     {
         _fullThrottle = true;
-        _lastRecordedBucket = -1;
+        _segment++;
 
-        // A short lift (gear change) keeps the boost up: record right away.
-        // Otherwise wait for the boost to build.
+        // A short lift (gear change) keeps the boost as it was: settled stays
+        // settled, and a wait still in progress keeps its deadline. After a
+        // long lift, wait for the boost to build again.
         bool shortLift = _hasRelease && ElapsedMs(_releasedAtMs, nowMs) < ShortLiftMs;
-        _settled = shortLift;
-        _settleAtMs = unchecked(nowMs + (uint)SettleMs);
+        if (!shortLift)
+        {
+            _settled = false;
+            _settleAtMs = unchecked(nowMs + (uint)SettleMs);
+        }
     }
 
     /// <summary>
-    /// Adds a sample to the bucket's pass in progress (starting a new pass when
-    /// the previous sample was elsewhere), sets the pass value to the median of
-    /// its samples, and the bucket to the median of its pass values.
+    /// Adds a sample to the bucket's pass in progress (starting a new pass in a
+    /// new segment), sets the pass value to the median of its samples, and the
+    /// bucket to the median of its pass values. Consumers are notified
+    /// (<see cref="Version"/>, <see cref="IsDirty"/>) only when the bucket's
+    /// shown value changes.
     /// </summary>
     private void Record(int idx, float powerW)
     {
-        if (idx != _lastRecordedBucket || _passCount[idx] == 0)
+        if (_bucketSegment[idx] != _segment || _passCount[idx] == 0)
         {
+            _bucketSegment[idx] = _segment;
             _passNext[idx] = (_passNext[idx] + 1) % PassesPerBucket;
             _passCount[idx] = Math.Min(_passCount[idx] + 1, PassesPerBucket);
             _passSampleCount[idx] = 0;
             _passSampleNext[idx] = 0;
         }
-
-        _lastRecordedBucket = idx;
 
         int sampleBase = idx * SamplesPerPass;
         _passSamples[sampleBase + _passSampleNext[idx]] = powerW;
@@ -350,7 +365,13 @@ public sealed class PowerCurveTracker
         int current = (_passNext[idx] + PassesPerBucket - 1) % PassesPerBucket;
         _passValues[passBase + current] = Median(_passSamples.AsSpan(sampleBase, _passSampleCount[idx]));
 
-        _powerByBucket[idx] = Median(_passValues.AsSpan(passBase, _passCount[idx]));
+        float value = Median(_passValues.AsSpan(passBase, _passCount[idx]));
+        if (value == _powerByBucket[idx])
+        {
+            return;
+        }
+
+        _powerByBucket[idx] = value;
         RecalculateMaxPower();
         _dirty = true;
         _version++;
