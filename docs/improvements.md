@@ -1,9 +1,14 @@
 # FH6 HUD — Improvement Backlog
 
-Proposed improvements from a full review of the repo (UI, functionality,
-architecture, testing, telemetry data). Checked items (`- [x]`) are the agreed
-work backlog; unchecked items are declined or deferred proposals (decision
-noted inline).
+The single place for all planned, open, and finished work on the HUD (the
+former `TODO.md` is merged into this file). Proposals come from repo reviews
+(UI, functionality, architecture, testing, telemetry data) and from driving
+feedback.
+
+**Legend.** Checked items (`- [x]`) are agreed work; unchecked items
+(`- [ ]`) are declined or deferred proposals (decision noted inline). An
+agreed item is done unless it carries a **Status** line (*Open*,
+*In review*, *Implemented, not merged*).
 
 Items are tagged with effort: **S** = small (< half a day), **M** = medium
 (1–2 days), **L** = large (multi-day refactor). "Depends on" lists items that
@@ -15,7 +20,24 @@ must land first.
 > FH6 does not expose the equipped compound over Data Out.
 >
 > Selection walkthrough completed 2026-08-05: every item reviewed against the
-> current source; decisions recorded below.
+> current source; decisions recorded below. Second review wave (2026-12-20)
+> added the items marked *wave 2* and merged `TODO.md`.
+
+## Open work at a glance
+
+| ID | Item | Status |
+| --- | --- | --- |
+| FUNC-11 + UI-10 | Live power curve, power band, axis markers (issue #22) | In review: PR #23 |
+| FUNC-12 | Visible shift-point learning | Implemented, not merged |
+| FUNC-13 | Manual reset of the current car's learned data | Open |
+| FUNC-15 | Configurable timer catalogue | Open |
+| BUG-3 | HUD freezes after menus/loading screens | Open |
+| DATA-6 | Verify tire temperature ranges | Open |
+| UI-11 | Show the selected tire compound | Open |
+| UI-12 – UI-16 | Tray icon, hide when FH6 not focused, settings window, layout mode, themes | Open |
+| FEAT-1 – FEAT-6 | Laps, grip, under/oversteer, suspension, car info, gearing | Open |
+| DIST-1 | Better packaging | Open |
+| DOC-1 | README rewrite | Open |
 
 ---
 
@@ -53,6 +75,24 @@ must land first.
 
 - [ ] **DATA-5 — Verify FH5 vs FH6 layout claim in docs** *(S)*
   - **Declined:** FH6-only scope.
+
+- [x] **DATA-6 — Verify tire operating temperature ranges** *(M, from TODO.md)*
+  - **Status:** Open.
+  - The `TireCompound` presets are community approximations `[SRC]`.
+    Calibrate them against in-game behavior per compound.
+  - The visibility part (larger state and signed delta above the current
+    temperature) was resolved in issue #4.
+
+- [ ] **DATA-7 — Detect the equipped compound or its effective range** *(L, wave 2)*
+  - **Deferred (research):** FH6 Data Out has no compound, tire wear, or
+    grip-coefficient field, so neither the compound nor whether a tire is
+    really "in its window" can be read. The in-range state is only the
+    selected preset compared against the temperature.
+  - Possible research direction: learn an empirical grip-vs-temperature
+    relation per car (peak lateral g reached at a given combined slip,
+    bucketed by tire temperature) and show where grip peaks. Noisy (surface,
+    load, and setup all affect grip) and needs many corners of data, so only
+    worth trying once DATA-6 shows the presets are far off.
 
 ---
 
@@ -92,6 +132,63 @@ must land first.
     `App`-driven single `CompositionTarget.Rendering` loop. Panels hide while
     there is no live data; the status panel stays as the chip.
   - Enabled the ARCH-2 deferral check ("customizable panels" was the trigger).
+
+- [x] **UI-9 — Configurable panels** *(M, from TODO.md, done in `2ca5fbf`)*
+  - Panels can be hidden, auto-hidden when their data goes idle (per-panel
+    `IdleHideSeconds` with a global fallback), resized by dragging an edge,
+    and moved by dragging; position, scale, and visibility persist in
+    `config.json`.
+
+- [x] **UI-10 — Power curve axis markers** *(S, from TODO.md)*
+  - **Status:** In review (PR #23, together with FUNC-11).
+  - RPM and PS grid lines with labels behind the power curve, so a
+    statement like "max power between 5750 and 6250 RPM" can be read off
+    the panel. PR #23 also shades the 95% power band.
+
+- [x] **UI-11 — Show the selected tire compound** *(S, from TODO.md)*
+  - **Status:** Open.
+  - Show the compound name in the tire panel header. It is the only hint
+    that the in-range colors depend on a manual selection, and it reminds
+    the driver to change it after a car switch (see DATA-7).
+
+- [x] **UI-12 — Tray icon** *(S, wave 2)*
+  - **Status:** Open.
+  - In click-through mode, right-click passes to the game, so the hotkey
+    is the only way back to the menu. A tray icon with the same menu (plus
+    settings and quit) is always reachable.
+
+- [x] **UI-13 — Hide the HUD while FH6 is not focused** *(S, wave 2)*
+  - **Status:** Open.
+  - Check the foreground window's process; hide all panels while another
+    app is in front, so the overlay does not sit on the desktop or other
+    apps. Configurable (on by default).
+
+- [x] **UI-14 — Settings window** *(M, wave 2)*
+  - **Status:** Open.
+  - Port, tire compound and range, per-panel visibility and auto-hide,
+    timers (FUNC-15), theme (UI-16), hotkeys. Today most of these need a
+    `config.json` edit. Reachable from the context menu and the tray icon.
+
+- [x] **UI-15 — Layout mode** *(M, wave 2)*
+  - **Status:** Open.
+  - Explicit edit mode with snap-to-grid, alignment guides, "reset layout",
+    and named layout presets (e.g. minimal, full, tuning).
+
+- [x] **UI-16 — Themes** *(M, wave 2)*
+  - **Status:** Open.
+  - A few preset themes plus accessibility themes: a color-blind-safe
+    palette (tire states and shift lights rely on red/green/yellow today),
+    high contrast, and global and per-panel opacity. Move all brushes in
+    `App.xaml` behind the theme so panels never hardcode colors.
+
+- [x] **UI-17 — Progressive shift lights** *(M, from TODO.md, done in issues #11–#14)*
+  - Six lights (two yellow, two orange, two red) fill during the final 20%
+    of the RPM distance to the learned shift point; at the point all six
+    turn red, "▲ UPSHIFT" appears in the same component, and it blinks.
+
+- [x] **UI-18 — Readability and cue placement** *(M, from TODO.md, done in issue #4)*
+  - Larger in-race text, and the shift cue moved into its own centered
+    panel that can sit in the driver's field of view.
 
 - [x] **UI-5 — Click-through affordance** *(S)*
   - When click-through is active, right-click passes to the game — the footer
@@ -204,6 +301,157 @@ must land first.
     `--port=N`, invalid/out-of-range values ignored); the simulator already
     supported `--port`.
 
+- [x] **FUNC-11 — Continually adjust power curve and shift advice** *(M, from TODO.md)*
+  - **Status:** In review (issue #22, PR #23).
+  - The curve was max-hold per bucket: a grip spike or a detune stayed in
+    the curve and the shift points forever. PR #23 records full-throttle
+    samples only, shows the median of each bucket's last five samples,
+    skips boost build-up after long lifts, and bridges unsampled buckets.
+  - Review notes (2026-12-20): five samples per bucket is a fraction of a
+    second of data, so the median filters one- or two-frame glitches, not
+    a spike that lasts a whole pass. Samples during a gear change
+    (clutch in or power cut at full throttle) are not excluded yet; the
+    gear-ratio tracker already gates on `Clutch`. The power-curve grid is
+    rebuilt on every curve version, i.e. every full-throttle frame.
+
+- [x] **FUNC-12 — Make shift-point learning visible** *(S, from TODO.md, wave 2)*
+  - **Status:** Implemented, not merged (branch `feat/determined-maxwell-uu039o`).
+  - `ShiftPointAdvisor.GetLearningStatus(gear)` reports what the upshift
+    `n → n+1` still needs (current ratio, next ratio, power curve) and a
+    progress estimate: 20% per gear ratio, 60% for power-curve coverage of
+    the upper half of the rev range, capped at 95% until a point exists.
+  - At full throttle (the upshift gate), the shift-cue panel shows a
+    pill ("LEARNING 3→4", the percentage, and a progress bar) instead of
+    nothing; the engine title shows "LEARNING 3→4 60%".
+  - Top gear cannot be told apart from a gear that is still learning, so
+    both indicators name the upshift only after a higher gear was seen
+    (`GearRatioTracker.HighestGearSeen`). Before that the title stays
+    "SHIFT LEARNING" and the pill stays hidden. This also keeps the pill
+    away in single-speed cars (EVs).
+
+- [x] **FUNC-13 — Manually reset the current car's learned data** *(S, wave 2)*
+  - **Status:** Open.
+  - Context-menu (and later tray) item "Reset power curve (this car)" that
+    clears the power curve, and "Reset learned shift data" that also clears
+    the gear ratios and the advisor latch. Wanted regardless of FUNC-14:
+    after a tune the old curve keeps feeding the shift advice until enough
+    new pulls replace it.
+
+- [ ] **FUNC-14 — Persist learned data per car** *(M, wave 2)*
+  - **Deferred:** save the power curve and gear ratios per `CarOrdinal`, so
+    a restart or a car swap does not require new pulls.
+  - Only valid while the car's tune is unchanged, which cannot be fully
+    detected. A fingerprint of `CarPerformanceIndex`, `CarClass`,
+    `EngineMaxRpm`, `NumCylinders`, and `DrivetrainType` catches most
+    performance upgrades (they change PI), but gearing changes leave PI
+    unchanged. The gear-ratio tracker re-converges on its own within a few
+    seconds per gear; a changed power curve does not.
+  - *Depends on:* FUNC-13 (a manual reset is the escape hatch for tunes
+    the fingerprint misses).
+
+- [x] **FUNC-15 — Configurable timer catalogue** *(M, wave 2)*
+  - **Status:** Open.
+  - More timer types without cluttering the panel: 0–100, 100–200,
+    200–300 km/h (current), 0–60 mph, 100–0 km/h braking (time and
+    distance), quarter mile (402 m from `DistanceTraveled`), and
+    user-defined speed intervals. The driver picks which timers the panel
+    shows (config first, settings window later, UI-14); default stays the
+    current three.
+
+- [ ] **FUNC-16 — Torque curve overlay** *(S, wave 2)*
+  - **Declined:** torque is power divided by engine speed
+    (`T = P / ω`), so it adds no information the power curve lacks. Shift
+    points depend on power only: at a given road speed, wheel torque is
+    proportional to engine power. The only extra insight is where a gear
+    pulls hardest (the torque peak, often the wheelspin zone); the grip
+    panel (FEAT-2) answers that more directly.
+
+---
+
+## New panels and features (wave 2)
+
+- [x] **FEAT-1 — Laps panel** *(M)*
+  - **Status:** Open.
+  - Current, last, and best lap from `CurrentLap`, `LastLap`, `BestLap`,
+    plus `LapNumber` and `RacePosition`. Live delta to the best lap by
+    storing the best lap's time per meter of `DistanceTraveled` (distance
+    since lap start) and comparing at the same distance. Hidden outside
+    races, where the lap fields are 0.
+
+- [x] **FEAT-2 — Grip panel** *(M)*
+  - **Status:** Open.
+  - Per corner: wheelspin (slip ratio > 1 under throttle) and lockup
+    (slip ratio < −1 under brake) warnings, plus a traction-limit bar from
+    `TireCombinedSlip*` (0 = full grip, > 1 = sliding).
+
+- [x] **FEAT-3 — Understeer/oversteer indicator** *(M)*
+  - **Status:** Open.
+  - Compare front vs rear `TireSlipAngle*` (front sliding more = understeer,
+    rear more = oversteer), cross-checked with yaw rate
+    (`AngularVelocityY`) against steering input. Could live in the grip
+    panel.
+
+- [x] **FEAT-4 — Suspension panel** *(M)*
+  - **Status:** Open.
+  - Per-corner travel bars from `NormalizedSuspensionTravel*` and a
+    bottoming-out counter (travel at ~1.0) per corner, resettable. A key
+    tuning aid for spring and ride-height changes.
+
+- [x] **FEAT-5 — Car info chip** *(S)*
+  - **Status:** Open.
+  - Class and PI ("S1 845") from `CarClass` and `CarPerformanceIndex`,
+    optionally drivetrain. Extend the gear chip in the speed panel rather
+    than adding a panel.
+
+- [x] **FEAT-6 — Gearing info** *(S)*
+  - **Status:** Open.
+  - Speed at redline per gear (`EngineMaxRpm / ratio`, ratios are RPM per
+    m/s) and the RPM drop per upshift, from the learned ratios. Fits into
+    the engine panel (e.g. a compact row under the power curve) or the
+    speed panel; no new panel.
+
+- [ ] **FEAT-7 — Live route map** *(M)*
+  - **Deferred (needs a use case):** a trace of `PositionX/Z` with the
+    car's position. In races it could show the circuit with the best lap's
+    line or braking points; in free roam it duplicates the game's minimap.
+
+- [ ] **FEAT-8 — Drift meter** *(M)* — **Deferred:** drift angle
+  (`atan2(VelocityX, VelocityZ)`), duration, and a simple score.
+
+- [ ] **FEAT-9 — Jumps and speed traps** *(S–M)* — **Deferred:** airtime
+  and distance while all four wheels are at full extension; peak speed held
+  for a few seconds.
+
+- [ ] **FEAT-10 — Input telemetry** *(S–M)* — **Deferred:** throttle,
+  brake, clutch, and handbrake bars with a rolling trace, plus steering.
+
+- [ ] **FEAT-11 — G-force meter** *(S)* — **Deferred:** friction circle
+  from `AccelerationX/Z` with peak lateral and longitudinal g.
+
+- [ ] **FEAT-12 — Platform features** — **Declined for now** (no current
+  use): UDP forwarding to other apps, session record and replay, a
+  second-screen web dashboard, and hardware shift lights.
+
+---
+
+## Distribution and docs
+
+- [x] **DIST-1 — Better packaging** *(M, wave 2)*
+  - **Status:** Open.
+  - Self-contained single-file build on GitHub Releases, an update check
+    against the latest release, and an optional first-run check of the
+    connection (port, firewall, Data Out settings).
+
+- [x] **DOC-1 — Rewrite the README** *(S, from TODO.md)*
+  - **Status:** Open.
+  - The README is out of date. Make it shorter and more visual (screenshots
+    or GIFs), and move reference detail (config keys, troubleshooting) to
+    `docs/`.
+
+- [x] **TOOL-1 — Makefile** *(S, from TODO.md, done in `2ca5fbf`)*
+  - `make build`, `make run`, `make dev` (debug build with `--debug`), and
+    `make test`.
+
 ---
 
 ## Architecture
@@ -259,6 +507,10 @@ must land first.
     library; keep the Windows job for the full solution.
   - *Depends on (follow-up only):* ARCH-1.
 
+- [x] **CI-2 — Hooks and validation** *(S, from TODO.md, done in issue #4)*
+  - `scripts/validate.ps1` (whitespace, IDE0055, Release build, tests) runs
+    in CI and from the optional Lefthook pre-commit hook.
+
 ---
 
 ## Agreed implementation order
@@ -273,6 +525,18 @@ must land first.
 4. **Deferred/declined:** ARCH-2 + TEST-5 (revisit if the UI grows), UI-4
    (revisit or delete the bar), DATA-3, DATA-5, UI-1, FUNC-6, TEST-2
 
+Wave 2 (2026-12-20), proposed order:
+
+1. **Finish in-flight work:** FUNC-11 + UI-10 (PR #23), FUNC-12, BUG-3.
+2. **Quick wins:** FUNC-13, UI-11, UI-12, UI-13, FEAT-5, FEAT-6.
+3. **New panels:** FEAT-1 (laps), FEAT-2 + FEAT-3 (grip, under/oversteer),
+   FEAT-4 (suspension).
+4. **Configuration:** FUNC-15, UI-14, UI-15, UI-16 (UI-14 first: the
+   others need a settings home). Revisit ARCH-2 here, since the UI grows.
+5. **Release polish:** DIST-1, DOC-1, DATA-6.
+6. **Deferred:** FUNC-14, DATA-7, FEAT-7 – FEAT-11. **Declined:** FUNC-16,
+   FEAT-12.
+
 ## Resolved decisions (was: open questions)
 
 - **Car-name database:** dropped. Only ordinal-change detection ships; the
@@ -283,7 +547,18 @@ must land first.
 
 ---
 
-## Bug post-mortems
+## Bugs and post-mortems
+
+- [x] **BUG-3 — HUD freezes after menus or loading screens** *(from TODO.md)*
+  - **Status:** Open.
+  - **Symptom:** parts of the overlay stay visible but stuck, do not react
+    to clicks, and stop showing new data. Seems to happen mostly after a
+    menu or loading screen.
+  - **So far:** the frame loop moved from `CompositionTarget.Rendering`
+    (which stopped firing when nothing was dirty) to a `DispatcherTimer`
+    (`2ca5fbf`); crash and render-stall diagnostics (`cdc3210`) and a
+    reentrancy guard for presentation repairs (`954a8cf`) were added. Not
+    confirmed fixed: check `hud.log` after the next freeze.
 
 - [x] **BUG — "Moving" redline zone in the rev bar** *(2026-08-07)*
   - **Symptom:** the red revlimiter band "moves left into the blue current
