@@ -31,13 +31,8 @@ interval timers, engine/power data, and shift cues over the game window.
   advice never bounces you off the rev limiter or into an immediate
   upshift/downshift loop — a little less power in the higher gear beats
   hitting the limiter. The engine title shows the learned point
-  ("SHIFT @ 6400"), "LEARNING 3→4 60%" while the upshift from the current
-  gear is still being learned, and "SHIFT --" in neutral or reverse. At
-  full throttle, a learning gear shows a "LEARNING 3→4" pill with a
-  progress bar on the shift-cue panel instead of an empty cue. Until a
-  higher gear has been driven, the HUD cannot tell the current gear from
-  the car's top gear, so the title reads "SHIFT LEARNING" and the pill stays
-  hidden. The cue is a
+  ("SHIFT @ 6400"), "SHIFT LEARNING" while the current gear is still being
+  learned, and "SHIFT --" in the top gear, neutral, or reverse. The cue is a
   separate centered panel that can be dragged into the driver's field of view
   and shows a `SHIFT CUE` placeholder while editing. It self-calibrates per
   car after a few full-throttle pulls — no car database. If the car pulls
@@ -239,10 +234,9 @@ docs/fh6-data-out.md        official FH6 Data Out spec snapshot
   panel learns gear ratios as rpm-per-speed while you drive with the clutch
   fully engaged and no wheelspin). It also needs the next gear's post-shift
   rev range to have been sampled — i.e. you must actually drive each gear.
-  The engine title reads `LEARNING 3→4 60%` (or `SHIFT LEARNING` before a
-  higher gear was seen) while the current gear has not produced a shift
-  point yet, and stays `SHIFT --` only where no point can ever exist: gear
-  10, neutral, and reverse. Everything resets when you
+  The engine title reads `SHIFT LEARNING` while the current gear has not
+  produced a shift point yet, and stays `SHIFT --` only where no point can
+  ever exist: the top gear, neutral, and reverse. Everything resets when you
   switch cars. If the power curve keeps falling after its peak, the upshift
   point sits below redline; if the car pulls flat to the limiter, shifting at
   redline *is* optimal and the six lights run up to red before the cue turns

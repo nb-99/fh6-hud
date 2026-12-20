@@ -27,7 +27,6 @@ must land first.
 
 | ID | Item | Status |
 | --- | --- | --- |
-| FUNC-12 | Visible shift-point learning | Implemented, not merged |
 | FUNC-13 | Manual reset of the current car's learned data | Open |
 | FUNC-15 | Configurable timer catalogue | Open |
 | BUG-3 | HUD freezes after menus/loading screens | Open |
@@ -319,20 +318,11 @@ must land first.
     changes; the axis grid rebuilds only when the axes change (it used to
     rebuild on every full-throttle frame).
 
-- [x] **FUNC-12 — Make shift-point learning visible** *(S, from TODO.md, wave 2)*
-  - **Status:** Implemented, not merged (branch `feat/determined-maxwell-uu039o`).
-  - `ShiftPointAdvisor.GetLearningStatus(gear)` reports what the upshift
-    `n → n+1` still needs (current ratio, next ratio, power curve) and a
-    progress estimate: 20% per gear ratio, 60% for power-curve coverage of
-    the upper half of the rev range, capped at 95% until a point exists.
-  - At full throttle (the upshift gate), the shift-cue panel shows a
-    pill ("LEARNING 3→4", the percentage, and a progress bar) instead of
-    nothing; the engine title shows "LEARNING 3→4 60%".
-  - Top gear cannot be told apart from a gear that is still learning, so
-    both indicators name the upshift only after a higher gear was seen
-    (`GearRatioTracker.HighestGearSeen`). Before that the title stays
-    "SHIFT LEARNING" and the pill stays hidden. This also keeps the pill
-    away in single-speed cars (EVs).
+- [ ] **FUNC-12 — Make shift-point learning visible** *(S, from TODO.md, wave 2)*
+  - **Status:** Won't do. A progress pill ("LEARNING 3→4 60%") was built in
+    PR #27 and dropped again: in testing the 1→2 estimate stalled at 91%
+    and the percentage could not say what was missing. The engine title's
+    "SHIFT LEARNING" is enough.
 
 - [x] **FUNC-13 — Manually reset the current car's learned data** *(S, wave 2)*
   - **Status:** Open.
@@ -534,7 +524,7 @@ must land first.
 
 Wave 2 (2026-12-20), proposed order:
 
-1. **Finish in-flight work:** FUNC-11 + UI-10 (PR #23, merged), FUNC-12, BUG-3,
+1. **Finish in-flight work:** FUNC-11 + UI-10 (PR #23, merged), BUG-3,
    BUG-4.
 2. **Quick wins:** FUNC-13, UI-11, UI-12, UI-13, FEAT-5, FEAT-6.
 3. **New panels:** FEAT-1 (laps), FEAT-2 + FEAT-3 (grip, under/oversteer),
@@ -585,10 +575,9 @@ Wave 2 (2026-12-20), proposed order:
     point of 4025 RPM on a curve sampled to 4000).
   - **Fix:** the scan stops at the last sampled bucket, and the redline
     fallback (no crossover) counts only when the curve has data in the top
-    5% of the rev range. Until then the gear stays "learning", so the FUNC-12
-    indicator shows. A driver who always shifts early needs to rev one gear
-    out once. Found while writing the FUNC-12 tests; reported again in the
-    PR #27 review.
+    5% of the rev range. Until then the engine title stays "SHIFT LEARNING".
+    A driver who always shifts early needs to rev one gear out once. Found
+    while writing tests in PR #27; reported again in its review.
 
 - [x] **BUG — "Moving" redline zone in the rev bar** *(2026-08-07)*
   - **Symptom:** the red revlimiter band "moves left into the blue current

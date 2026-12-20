@@ -102,31 +102,6 @@ public partial class ShiftCuePanel : PanelWindow
         if (!up && !approach && !down)
         {
             _activeCue = null;
-
-            // Learning indicator: at full throttle the driver expects a cue,
-            // so say why there is none yet. Only once a higher gear has been
-            // seen: before that, this may be the car's top gear.
-            ShiftLearningStatus learning = State.ShiftAdvisor.GetLearningStatus(packet.Gear);
-            if (_forcedCue is null
-                && learning.IsLearning
-                && learning.NextGearSeen
-                && packet.Accel >= UpshiftThrottleThreshold)
-            {
-                ShowLearning(packet.Gear, learning.Progress);
-                LogDiagnostic(
-                    packet,
-                    mode: "LEARNING",
-                    upAdvice,
-                    upGate,
-                    downEvaluated,
-                    downAdvice,
-                    downGate,
-                    upRpm,
-                    downRpm,
-                    approachLights: 0);
-                return;
-            }
-
             ShowPlaceholderOrHide();
             LogDiagnostic(
                 packet,
@@ -144,7 +119,6 @@ public partial class ShiftCuePanel : PanelWindow
 
         Visibility = Visibility.Visible;
         ShiftPlaceholder.Visibility = Visibility.Collapsed;
-        ShiftLearning.Visibility = Visibility.Collapsed;
 
         if (up)
         {
@@ -232,7 +206,7 @@ public partial class ShiftCuePanel : PanelWindow
 
         ShowPlaceholderOrHide();
         LogNoDataHealth();
-        string key = $"NODATA|{State.Live}|{ClickThrough}|{Visibility}|{ShiftPlaceholder.Visibility}|{ShiftApproach.Visibility}|{ShiftDownPill.Visibility}|{ShiftLearning.Visibility}";
+        string key = $"NODATA|{State.Live}|{ClickThrough}|{Visibility}|{ShiftPlaceholder.Visibility}|{ShiftApproach.Visibility}|{ShiftDownPill.Visibility}";
         if (string.Equals(key, _lastDiagnosticKey, StringComparison.Ordinal))
         {
             return;
@@ -403,24 +377,8 @@ public partial class ShiftCuePanel : PanelWindow
         }
     }
 
-    private void ShowLearning(int gear, float progress)
-    {
-        Visibility = Visibility.Visible;
-        ShiftPlaceholder.Visibility = Visibility.Collapsed;
-        ShiftApproach.Visibility = Visibility.Collapsed;
-        ShiftApproach.Opacity = 1;
-        ShiftDownPill.Visibility = Visibility.Collapsed;
-        ShiftDownPill.Opacity = 1;
-        ShiftLearning.Visibility = Visibility.Visible;
-
-        SetText(ShiftLearningText, string.Create(CultureInfo.InvariantCulture, $"LEARNING {gear}→{gear + 1}"));
-        SetText(ShiftLearningPercent, string.Create(CultureInfo.InvariantCulture, $"{progress * 100f:F0}%"));
-        ShiftLearningFill.Width = ShiftLearningTrack.Width * Math.Clamp(progress, 0f, 1f);
-    }
-
     private void ShowPlaceholderOrHide()
     {
-        ShiftLearning.Visibility = Visibility.Collapsed;
         if (ClickThrough)
         {
             // Keep the layered HWND mounted while passing input through to the
