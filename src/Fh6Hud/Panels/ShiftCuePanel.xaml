@@ -73,36 +73,6 @@
             </StackPanel>
         </Border>
 
-        <!--
-            Learning indicator: shown at full throttle while the current
-            gear's upshift point is still being learned, so a missing cue
-            reads as "not learned yet" rather than "no shift needed". The
-            second line says what is still missing ("REV TO 7200").
-        -->
-        <Border x:Name="ShiftLearning"
-                Visibility="Collapsed"
-                Background="{StaticResource CardBrush}"
-                BorderBrush="{StaticResource AccentBrush}"
-                BorderThickness="1"
-                CornerRadius="8"
-                Padding="12,7">
-            <StackPanel HorizontalAlignment="Center">
-                <TextBlock x:Name="ShiftLearningText"
-                           Text="LEARNING"
-                           HorizontalAlignment="Center"
-                           FontSize="14"
-                           FontWeight="Bold"
-                           Foreground="{StaticResource AccentBrush}"/>
-                <TextBlock x:Name="ShiftLearningHint"
-                           Text=""
-                           HorizontalAlignment="Center"
-                           Margin="0,3,0,0"
-                           FontSize="12"
-                           FontWeight="Bold"
-                           Foreground="{StaticResource SecondaryBrush}"/>
-            </StackPanel>
-        </Border>
-
         <Border x:Name="ShiftDownPill"
                 Visibility="Collapsed"
                 Background="{StaticResource ShiftDownFillBrush}"

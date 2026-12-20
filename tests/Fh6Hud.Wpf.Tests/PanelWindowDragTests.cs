@@ -134,15 +134,9 @@ public sealed class PanelWindowDragTests
             Assert.Equal("SHIFT LEARNING", result.EngineShiftHint.LearningText);
             Assert.Equal("SHIFT --", result.EngineShiftHint.TopGearText);
 
-            // Learning indicator: gear 3 → 4 once gear 4 has been seen; gear
-            // 4's ratio is not learned yet, so the hint says to drive it.
-            Assert.Equal(Visibility.Visible, result.LearningIndicator.PillVisibility);
-            Assert.Equal("LEARNING 3→4", result.LearningIndicator.PillText);
-            Assert.Equal("DRIVE GEAR 4", result.LearningIndicator.PillHint);
-            Assert.Equal(Visibility.Collapsed, result.LearningIndicator.PillPlaceholderVisibility);
+            // Gear 3 → 4 once gear 4 has been seen; gear 4's ratio is not
+            // learned yet, so the title says to drive it.
             Assert.Equal("LEARNING 3→4 · DRIVE GEAR 4", result.LearningIndicator.EngineTitle);
-            Assert.Equal(Visibility.Collapsed, result.LearningIndicator.OffThrottleVisibility);
-            Assert.Equal(Visibility.Collapsed, result.LearningIndicator.LearnedGearVisibility);
             Assert.Equal("SHIFT --", result.EngineShiftHint.NeutralText);
             Assert.Equal("SHIFT --", result.EngineShiftHint.ReverseText);
 
@@ -755,47 +749,17 @@ public sealed class PanelWindowDragTests
         }
 
         state.ShiftAdvisor.Recalculate(7000f);
-        EnsureClickThroughOff();
-
-        var shiftCue = new ShiftCuePanel(state, () => 50_000);
-        shiftCue.Show();
-        shiftCue.UpdateLayout();
         var engine = new EnginePanel(state);
         engine.Show();
         engine.UpdateLayout();
 
-        Border Pill() => (Border)shiftCue.FindName("ShiftLearning")!;
-
         SetLiveState(state, CreatePacket(gear: 3, rpm: 5000f, accel: 255));
-        shiftCue.RenderTick();
         engine.RenderTick();
-        Visibility pillVisibility = Pill().Visibility;
-        string pillText = ((TextBlock)shiftCue.FindName("ShiftLearningText")!).Text;
-        string pillHint = ((TextBlock)shiftCue.FindName("ShiftLearningHint")!).Text;
-        Visibility placeholderVisibility = ((Border)shiftCue.FindName("ShiftPlaceholder")!).Visibility;
         string engineTitle = ((TextBlock)engine.FindName("ShiftText")!).Text;
 
-        // Off throttle: no cue is expected, so no learning pill either.
-        SetLiveState(state, CreatePacket(gear: 3, rpm: 5000f, accel: 0));
-        shiftCue.RenderTick();
-        Visibility offThrottleVisibility = Pill().Visibility;
-
-        // Gear 1 is learned: the regular cue logic owns the panel.
-        SetLiveState(state, CreatePacket(gear: 1, rpm: 3000f, accel: 255));
-        shiftCue.RenderTick();
-        Visibility learnedGearVisibility = Pill().Visibility;
-
         engine.Close();
-        shiftCue.Close();
         state.Dispose();
-        return new LearningIndicatorResult(
-            pillVisibility,
-            pillText,
-            pillHint,
-            placeholderVisibility,
-            engineTitle,
-            offThrottleVisibility,
-            learnedGearVisibility);
+        return new LearningIndicatorResult(engineTitle);
     }
 
     private static void EnsureClickThroughOff()
@@ -1178,14 +1142,7 @@ public sealed class PanelWindowDragTests
         double ScaledRatio,
         double ClampedRatio);
 
-    private readonly record struct LearningIndicatorResult(
-        Visibility PillVisibility,
-        string PillText,
-        string PillHint,
-        Visibility PillPlaceholderVisibility,
-        string EngineTitle,
-        Visibility OffThrottleVisibility,
-        Visibility LearnedGearVisibility);
+    private readonly record struct LearningIndicatorResult(string EngineTitle);
 
     private readonly record struct EngineShiftHintResult(
         string LearnedText,

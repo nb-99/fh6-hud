@@ -326,22 +326,23 @@ must land first.
     rebuild on every full-throttle frame).
 
 - [x] **FUNC-12 — Make shift-point learning visible** *(S, from TODO.md, wave 2)*
-  - **Status:** Done (second attempt). The first pill (PR #27) showed a
-    progress percentage; it stalled at 91% on 1→2 and could not say what
-    was missing, so it was dropped. After BUG-5 fixed the 1→2 learning, it
-    came back with a reason instead of a percentage.
+  - **Status:** Done, as the engine title only. A pill on the shift-cue
+    panel was tried twice and dropped twice: first with a progress
+    percentage (PR #27), which stalled at 91% on 1→2 and could not say what
+    was missing; then with the hint below. The second one only showed where
+    a higher gear had been seen, which after BUG-5 is almost never while a
+    gear still learns (a fresh car learns each gear in its first pull), so
+    in testing it appeared in first gear only.
   - `ShiftPointAdvisor.GetLearningStatus(gear)` reports the first input the
     upshift `n → n+1` still needs: current gear's ratio, next gear's ratio,
     power data near the redline (`RevHigher`, with the RPM to reach), or
     other full-throttle power data (e.g. the post-shift range).
-  - At full throttle (the upshift gate), the shift-cue panel shows a pill
-    "LEARNING 3→4" with the hint underneath ("DRIVE GEAR 4", "REV TO 7200",
-    "FULL THROTTLE"); the engine title shows "LEARNING 3→4 · REV TO 7200".
+  - The engine title shows "LEARNING 3→4 · REV TO 7200" (or "DRIVE GEAR 4",
+    "FULL THROTTLE").
   - Top gear cannot be told apart from a gear that is still learning, so
-    both indicators name the upshift only after a higher gear was seen
-    (`GearRatioTracker.HighestGearSeen`). Before that the title stays
-    "SHIFT LEARNING" and the pill stays hidden. This also keeps the pill
-    away in single-speed cars (EVs).
+    the title names the upshift only after a higher gear was seen
+    (`GearRatioTracker.HighestGearSeen`). Before that it stays
+    "SHIFT LEARNING".
 
 - [x] **FUNC-13 — Manually reset the current car's learned data** *(S, wave 2)*
   - Done: two panel context-menu items, "Reset power curve (this car)" and

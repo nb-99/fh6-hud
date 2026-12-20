@@ -33,13 +33,11 @@ interval timers, engine/power data, and shift cues over the game window.
   hitting the limiter. The engine title shows the learned point
   ("SHIFT @ 6400"), "LEARNING 3→4 · REV TO 7200" while the upshift from
   the current gear is still being learned, and "SHIFT --" in neutral or
-  reverse. At full throttle, a learning gear shows a "LEARNING 3→4" pill on
-  the shift-cue panel instead of an empty cue, with what is still missing
-  underneath: "DRIVE GEAR 4" (next gear's ratio), "REV TO 7200" (power data
-  near the redline, once per car) or "FULL THROTTLE" (more power data). Until a
-  higher gear has been driven, the HUD cannot tell the current gear from
-  the car's top gear, so the title reads "SHIFT LEARNING" and the pill stays
-  hidden. The cue is a
+  reverse. The part after the dot says what is still missing: "DRIVE GEAR 4"
+  (next gear's ratio), "REV TO 7200" (power data near the redline, once per
+  car) or "FULL THROTTLE" (more power data). Until a higher gear has been
+  driven, the HUD cannot tell the current gear from the car's top gear, so
+  the title reads "SHIFT LEARNING". The cue is a
   separate centered panel that can be dragged into the driver's field of view
   and shows a `SHIFT CUE` placeholder while editing. It self-calibrates per
   car after a few full-throttle pulls — no car database. If the car pulls
