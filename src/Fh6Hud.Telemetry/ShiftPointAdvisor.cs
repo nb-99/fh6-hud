@@ -322,25 +322,8 @@ public sealed class ShiftPointAdvisor
         return sampledTopRpm >= maxRpm * (1f - RedlineCoverageFraction) ? maxRpm : null;
     }
 
-    /// <summary>Bucket-interpolated power at an RPM; 0 where the curve has no samples.</summary>
-    private float PowerAt(float rpm)
-    {
-        var buckets = _curve.Buckets;
-        if (buckets.Count == 0 || rpm < 0f)
-        {
-            return 0f;
-        }
-
-        float position = rpm / PowerCurveTracker.BucketRpm;
-        int lower = (int)position;
-        if (lower >= buckets.Count - 1)
-        {
-            return buckets[^1];
-        }
-
-        float fraction = position - lower;
-        return buckets[lower] + (buckets[lower + 1] - buckets[lower]) * fraction;
-    }
+    /// <summary>Power at an RPM across unsampled gaps; 0 where the curve has no data.</summary>
+    private float PowerAt(float rpm) => _curve.PowerAt(rpm);
 
     /// <summary>Index of the highest bucket with power data, or -1 when the curve is empty.</summary>
     private int LastSampledBucket()
