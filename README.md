@@ -195,7 +195,7 @@ src/Fh6Hud.Telemetry/       telemetry library (plain net10.0, no WPF)
   UdpTelemetryListener.cs   UDP receiver (background thread)
   SpeedIntervalTimer.cs     interval timer state machines
   PowerCurveTracker.cs      power curve sampling
-  GearRatioTracker.cs       per-gear ratio learning (rpm per m/s)
+  GearRatioTracker.cs       per-gear ratio learning (rpm per wheel rad/s)
   ShiftPointAdvisor.cs      optimal upshift RPM from curve + ratios
   TireCompound.cs           compound presets
   HudConfig.cs              config load/save (config.json)
@@ -235,8 +235,8 @@ docs/fh6-data-out.md        official FH6 Data Out spec snapshot
 - **Shift indicator stays "SHIFT LEARNING" / no lights** — the advisor needs
   both the power curve and the gear ratios to be learned: do a few full-throttle
   pulls through the gears (one pull through every gear is enough; the engine
-  panel learns gear ratios as rpm-per-speed while you drive with the clutch
-  fully engaged and no wheelspin). It also needs the next gear's post-shift
+  panel learns gear ratios as engine rpm per driven-wheel speed while you
+  drive with the clutch pedal released; wheelspin does not disturb it). It also needs the next gear's post-shift
   rev range to have been sampled — i.e. you must actually drive each gear.
   The engine title reads `SHIFT LEARNING` while the current gear has not
   produced a shift point yet, and stays `SHIFT --` only where no point can

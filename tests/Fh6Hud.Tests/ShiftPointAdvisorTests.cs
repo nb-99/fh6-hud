@@ -39,7 +39,7 @@ public class ShiftPointAdvisorTests
             .IsRaceOn(1)
             .EngineMaxRpm(MaxRpm)
             .CurrentEngineRpm(rpm)
-            .SpeedMs(speedMs)
+            .RollingAt(speedMs)
             .Gear(gear)
             .Build();
         var packet = Fh6Packet.Parse(bytes)!;
@@ -112,6 +112,53 @@ public class ShiftPointAdvisorTests
 
         Assert.Equal(MaxRpm, advisor.GetShiftRpm(1)!.Value);
     }
+
+    [Fact]
+    public void FirstGearLaunch_WithClutchSlipAndWheelspin_StillFindsTheOneToTwoShift()
+    {
+        // A real first-gear launch: the clutch slips for 0.5 s with the pedal
+        // released (engine held at 3500 RPM) and the rear tires spin, worst at
+        // low speed. Learned against road speed, this inflated gear 1 by ~30%
+        // and the 1->2 advice never appeared. Gear 1 = 300, gear 2 = 200 rpm
+        // per m/s on a 0.33 m wheel; low revs are not in the power curve.
+        const float radius = 0.33f;
+        var ratios = new GearRatioTracker();
+        float speed = 2f;
+        for (int frame = 0; speed < 22f; frame++)
+        {
+            float slip = Math.Max(0.03f, 0.9f * MathF.Exp(-speed / 5f));
+            float wheel = speed / radius * (1f + slip);
+            float rpm = 300f * radius * wheel;
+            if (frame < 30)
+            {
+                rpm = Math.Max(rpm, 3500f);
+            }
+
+            ratios.AddSample(RwdPacket(gear: 1, rpm, speed, wheel));
+            speed += 0.1f;
+        }
+
+        for (float s = 22f; s < 33f; s += 0.07f)
+        {
+            ratios.AddSample(RwdPacket(gear: 2, rpm: 200f * s * 1.03f, speedMs: s, wheelRadPerSec: s / radius * 1.03f));
+        }
+
+        var advisor = new ShiftPointAdvisor(CurveWithPeakAt5000(fromRpm: 3000f), ratios);
+        advisor.Recalculate(MaxRpm);
+
+        Assert.InRange(advisor.GetShiftRpm(1)!.Value, 6250f - 150f, 6250f + 150f);
+    }
+
+    private static Fh6Packet RwdPacket(byte gear, float rpm, float speedMs, float wheelRadPerSec) =>
+        Fh6Packet.Parse(new Fh6PacketBuilder()
+            .IsRaceOn(1)
+            .EngineMaxRpm(MaxRpm)
+            .CurrentEngineRpm(rpm)
+            .SpeedMs(speedMs)
+            .WheelRotationSpeed(0f, 0f, wheelRadPerSec, wheelRadPerSec)
+            .DrivetrainType(1)
+            .Gear(gear)
+            .Build())!;
 
     [Fact]
     public void MissingNextGearRatio_NoAdvice()

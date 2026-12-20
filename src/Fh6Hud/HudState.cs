@@ -21,6 +21,10 @@ public sealed class HudState : IDisposable
 
     private int _lastCarOrdinal = int.MinValue;
 
+    // The frame loop runs faster than telemetry arrives; each packet is a new
+    // object, so this keeps one packet from counting as several ratio samples.
+    private Fh6Packet? _lastRatioSample;
+
     public HudState()
     {
         LearnedDataActions =
@@ -146,7 +150,12 @@ public sealed class HudState : IDisposable
 
         PowerCurve.Configure(packet.EngineMaxRpm);
         PowerCurve.Observe(packet);
-        GearRatios.AddSample(packet);
+        if (!ReferenceEquals(packet, _lastRatioSample))
+        {
+            _lastRatioSample = packet;
+            GearRatios.AddSample(packet);
+        }
+
         ShiftAdvisor.Recalculate(packet.EngineMaxRpm);
 
         Timer0To100.Update(packet.SpeedKmh, packet.TimestampMs);

@@ -1,27 +1,36 @@
-using System.Runtime.InteropServices;
-
 namespace Fh6Hud.Telemetry;
 
 /// <summary>
-/// Learns each gear's ratio from telemetry as RPM per m/s
-/// (<c>CurrentEngineRpm / SpeedMs</c>). Gear ratios are not part of the Data
-/// Out packet, but for shift-point calculation only their <i>relative</i> size
-/// matters, and rpm-per-speed is proportional to the true overall ratio.
+/// Learns each gear's ratio from telemetry as engine RPM per driven-wheel
+/// rotation speed (rpm per rad/s). Gear ratios are not part of the Data Out
+/// packet, but for shift-point calculation only their <i>relative</i> size
+/// matters, and rpm-per-wheel-speed is proportional to the true overall ratio
+/// (gear × final drive).
 /// </summary>
 /// <remarks>
-/// A sample is accepted only while the clutch is fully engaged, the car is
-/// moving, and the driven wheels are within the grip limit — clutch slip or
-/// wheel spin would corrupt the average. Each gear keeps a running mean that
-/// saturates at <see cref="MaxSamplesPerGear"/> samples and then behaves like
-/// a slow exponential average, so an in-game gearing change (tuning) gradually
-/// re-converges without a reset. Call <see cref="Reset"/> on a car switch.
+/// <list type="bullet">
+/// <item>The driven wheels' rotation speed is used rather than road speed, so
+/// tire slip cannot bend the ratio: with the clutch locked, engine and driven
+/// wheels turn in a fixed ratio even while the tires spin. Road speed would
+/// read too slow under wheelspin and inflate the ratio, worst in first gear at
+/// launch.</item>
+/// <item>A sample is accepted only with the clutch pedal released and the car
+/// moving. The clutch can still slip with the pedal released (the automatic
+/// clutch during a launch, the anti-stall clutch near idle); those readings
+/// are outvoted rather than detected: each gear keeps its last
+/// <see cref="MaxSamplesPerGear"/> readings and reports their <b>median</b>.
+/// A locked clutch holds one ratio for seconds, so the brief slip at a launch
+/// stays a minority. An in-game gearing change (tuning) takes over once half
+/// the window holds new readings, without a reset.</item>
+/// </list>
+/// Call <see cref="Reset"/> on a car switch.
 /// </remarks>
 public sealed class GearRatioTracker
 {
     /// <summary>Highest forward gear represented by FH6 Data Out telemetry.</summary>
     public const byte MaxForwardGear = 10;
 
-    /// <summary>Samples per gear before the mean saturates (~3.3s at 60 Hz in one gear).</summary>
+    /// <summary>Readings kept per gear; the ratio is their median (~3.3s at 60 Hz in one gear).</summary>
     public const int MaxSamplesPerGear = 200;
 
     /// <summary>Minimum samples before <see cref="GetRatio"/> trusts a gear.</summary>
@@ -29,18 +38,11 @@ public sealed class GearRatioTracker
 
     private const float MinSpeedMs = 2f;
 
-    // Spec: tire slip ratio = 0 means 100% grip, |ratio| > 1.0 means loss of grip.
-    private const float MaxSlipRatio = 1.0f;
+    /// <summary>Minimum driven-wheel rotation speed (~2 m/s on a typical wheel).</summary>
+    private const float MinWheelRadPerSec = 5f;
 
-    private readonly Dictionary<int, GearStats> _byGear = new();
+    private readonly Dictionary<int, GearSamples> _byGear = new();
     private int _version;
-
-    [StructLayout(LayoutKind.Auto)]
-    private struct GearStats
-    {
-        public double Sum;
-        public int Count;
-    }
 
     /// <summary>Increments whenever an accepted sample (or a reset) changes the learned ratios.</summary>
     public int Version => _version;
@@ -63,49 +65,37 @@ public sealed class GearRatioTracker
             return false;
         }
 
-        float slip = MaxDrivenSlip(packet);
-        if (slip > MaxSlipRatio)
+        float wheel = DrivenWheelRadPerSec(packet);
+        if (!(wheel >= MinWheelRadPerSec))
         {
             return false;
         }
 
-        float ratio = packet.CurrentEngineRpm / packet.SpeedMs;
+        float ratio = packet.CurrentEngineRpm / wheel;
         if (!float.IsFinite(ratio) || ratio <= 0f)
         {
             return false;
         }
 
-        _byGear.TryGetValue(packet.Gear, out var stats);
-        if (stats.Count < MaxSamplesPerGear)
+        if (!_byGear.TryGetValue(packet.Gear, out var samples))
         {
-            stats.Sum += ratio;
-            stats.Count++;
-        }
-        else
-        {
-            // Saturated: keep Count fixed so the mean decays toward new samples
-            // (mean' = mean + (x - mean) / n  <=>  Sum' = Sum + x - Sum / n).
-            stats.Sum += ratio - stats.Sum / stats.Count;
+            samples = new GearSamples();
+            _byGear[packet.Gear] = samples;
         }
 
-        _byGear[packet.Gear] = stats;
+        samples.Add(ratio);
         _version++;
         return true;
     }
 
-    /// <summary>Learned rpm-per-(m/s) for a gear, or null while there is too little data.</summary>
-    public float? GetRatio(int gear)
-    {
-        if (_byGear.TryGetValue(gear, out var stats) && stats.Count >= MinSamplesPerGear)
-        {
-            return (float)(stats.Sum / stats.Count);
-        }
-
-        return null;
-    }
+    /// <summary>Learned rpm-per-(rad/s) for a gear, or null while there is too little data.</summary>
+    public float? GetRatio(int gear) =>
+        _byGear.TryGetValue(gear, out var samples) && samples.Count >= MinSamplesPerGear
+            ? samples.Median
+            : null;
 
     public int GetSampleCount(int gear) =>
-        _byGear.TryGetValue(gear, out var stats) ? stats.Count : 0;
+        _byGear.TryGetValue(gear, out var samples) ? samples.Count : 0;
 
     /// <summary>Drops all learned ratios (used on car switch, like the power curve).</summary>
     public void Reset()
@@ -115,19 +105,46 @@ public sealed class GearRatioTracker
     }
 
     /// <summary>
-    /// Highest |slip ratio| across the driven wheels. DrivetrainType:
-    /// 0 = FWD, 1 = RWD, 2 = AWD. Wheel spin only corrupts the rpm/speed ratio
-    /// on driven wheels, so free-rolling wheels are ignored.
+    /// Mean |rotation speed| of the driven wheels. DrivetrainType: 0 = FWD,
+    /// 1 = RWD, 2 = AWD. An open differential turns at the mean of its two
+    /// wheels, so the mean tracks the driveshaft through corners as well.
     /// </summary>
-    private static float MaxDrivenSlip(Fh6Packet p)
+    private static float DrivenWheelRadPerSec(Fh6Packet p)
     {
-        float front = Math.Max(Math.Abs(p.TireSlipRatioFrontLeft), Math.Abs(p.TireSlipRatioFrontRight));
-        float rear = Math.Max(Math.Abs(p.TireSlipRatioRearLeft), Math.Abs(p.TireSlipRatioRearRight));
+        float front = (Math.Abs(p.WheelRotationSpeedFrontLeft) + Math.Abs(p.WheelRotationSpeedFrontRight)) / 2f;
+        float rear = (Math.Abs(p.WheelRotationSpeedRearLeft) + Math.Abs(p.WheelRotationSpeedRearRight)) / 2f;
         return p.DrivetrainType switch
         {
             0 => front,
             1 => rear,
-            _ => Math.Max(front, rear), // AWD (2) and unknown values: be strict
+            _ => (front + rear) / 2f, // AWD (2) and unknown values
         };
+    }
+
+    /// <summary>Ring of a gear's recent readings with a cached median.</summary>
+    private sealed class GearSamples
+    {
+        private readonly float[] _ring = new float[MaxSamplesPerGear];
+        private readonly float[] _sorted = new float[MaxSamplesPerGear];
+        private int _next;
+
+        public int Count { get; private set; }
+
+        public float Median { get; private set; }
+
+        public void Add(float ratio)
+        {
+            _ring[_next] = ratio;
+            _next = (_next + 1) % MaxSamplesPerGear;
+            if (Count < MaxSamplesPerGear)
+            {
+                Count++;
+            }
+
+            Array.Copy(_ring, _sorted, Count);
+            Array.Sort(_sorted, 0, Count);
+            int mid = Count / 2;
+            Median = Count % 2 == 1 ? _sorted[mid] : (_sorted[mid - 1] + _sorted[mid]) / 2f;
+        }
     }
 }

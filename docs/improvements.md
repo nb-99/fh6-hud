@@ -592,6 +592,23 @@ Wave 2 (2026-12-20), proposed order:
     A driver who always shifts early needs to rev one gear out once. Found
     while writing tests in PR #27; reported again in its review.
 
+- [x] **BUG-5 — First-gear ratio learned too high; no 1→2 shift advice** *(2026-12-20)*
+  - **Symptom:** the 1→2 upshift stayed "SHIFT LEARNING" (the dropped FUNC-12
+    pill stalled at 91% there), or the 1→2 point sat at the redline; the
+    2→1 downshift came too late.
+  - **Cause:** `GearRatioTracker` learned rpm per *road* speed and averaged
+    every sample. First gear is where the clutch still slips with the pedal
+    released (automatic clutch at launch, anti-stall near idle) and where
+    the tires spin; a slip ratio up to 1.0 was accepted. Both read as a
+    bigger ratio. A synthetic launch put gear 1 about 33% high (clutch slip
+    ~25%, wheelspin ~12%). The 1→2 step then looked bigger than it is, the
+    predicted post-shift RPM fell below the sampled power curve and the
+    advisor refused to guess.
+  - **Fix:** ratios are rpm per *driven-wheel rotation speed*, which tire
+    slip cannot bend, and each gear reports the median of its last 200
+    readings, so the brief clutch slip at a launch is outvoted. `HudState`
+    also stops feeding the same packet again on every UI frame.
+
 - [x] **BUG — "Moving" redline zone in the rev bar** *(2026-08-07)*
   - **Symptom:** the red revlimiter band "moves left into the blue current
     RPM bar" and is not at the car's actual redline.

@@ -39,7 +39,7 @@ public class LearnedCarDataTests
             .IsRaceOn(1)
             .EngineMaxRpm(MaxRpm)
             .CurrentEngineRpm(rpm)
-            .SpeedMs(speedMs)
+            .RollingAt(speedMs)
             .Gear(gear)
             .Build();
         var packet = Fh6Packet.Parse(bytes)!;

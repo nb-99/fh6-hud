@@ -156,7 +156,7 @@ public static class Program
             .TimestampMs((uint)(t * 1000) % 1_000_000u)
             .EngineMaxRpm(MaxRpm)
             .CurrentEngineRpm(rpm)
-            .SpeedMs(speed)
+            .RollingAt(speed)
             .PowerWatts(power)
             .TorqueNm(450f)
             .TireTempC(fl, fr, rl, rr)

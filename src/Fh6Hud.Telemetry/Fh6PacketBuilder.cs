@@ -86,6 +86,26 @@ public sealed class Fh6PacketBuilder
         return this;
     }
 
+    /// <summary>Wheel rotation speeds in rad/s.</summary>
+    public Fh6PacketBuilder WheelRotationSpeed(float frontLeft, float frontRight, float rearLeft, float rearRight)
+    {
+        WriteF32(100, frontLeft);
+        WriteF32(104, frontRight);
+        WriteF32(108, rearLeft);
+        WriteF32(112, rearRight);
+        return this;
+    }
+
+    /// <summary>
+    /// Road speed plus matching rotation speed on all four wheels (no slip),
+    /// for a wheel of <paramref name="wheelRadiusM"/>.
+    /// </summary>
+    public Fh6PacketBuilder RollingAt(float speedMs, float wheelRadiusM = 0.33f)
+    {
+        float wheel = speedMs / wheelRadiusM;
+        return SpeedMs(speedMs).WheelRotationSpeed(wheel, wheel, wheel, wheel);
+    }
+
     public Fh6PacketBuilder Accel(byte value)
     {
         _data[315] = value;
