@@ -143,4 +143,32 @@ public class GearingTableTests
 
         Assert.Null(car.GearRatios.GetPoweredSpeedPerRpm(4));
     }
+
+    [Fact]
+    public void LaunchClutchSlip_AfterWaitingInGear_IsNotMeasured()
+    {
+        // Sitting in 1st before a launch must not use up the settle window:
+        // the automatic clutch slips at a high-RPM launch even when the tires grip.
+        var car = new LearnedCarData();
+        Drive(car, gear: 1, rpm: 4000f, speedMs: 10f);
+        for (int i = 0; i < GearRatioTracker.PoweredSettlePackets * 2; i++)
+        {
+            var waiting = new Fh6PacketBuilder()
+                .IsRaceOn(1).EngineMaxRpm(8000f).CurrentEngineRpm(1000f).Gear(1).DrivetrainType(1)
+                .RollingAt(0f, WheelRadiusM)
+                .Build();
+            car.GearRatios.AddSample(Fh6Packet.Parse(waiting)!);
+        }
+
+        for (int i = 0; i < GearRatioTracker.MinSamplesPerGear * 2; i++) // within the settle window
+        {
+            var launch = new Fh6PacketBuilder()
+                .IsRaceOn(1).EngineMaxRpm(8000f).CurrentEngineRpm(7000f).Gear(1).DrivetrainType(1)
+                .Accel(255).RollingAt(5f, WheelRadiusM)
+                .Build();
+            car.GearRatios.AddSample(Fh6Packet.Parse(launch)!);
+        }
+
+        Assert.Null(car.GearRatios.GetPoweredSpeedPerRpm(1));
+    }
 }

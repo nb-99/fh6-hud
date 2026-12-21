@@ -61,8 +61,8 @@ public sealed class GearRatioTracker
     public const float MaxPoweredSlip = 0.15f;
 
     /// <summary>
-    /// Packets after any gear change without powered readings (~0.5 s at
-    /// 60 Hz): the clutch still slips, so the engine turns faster than the
+    /// Driving packets after a gear change, a launch or a car switch without
+    /// powered readings (~0.5 s at 60 Hz): the clutch still slips, so the engine turns faster than the
     /// road speed implies. In a closely spaced gear the RPM stays above
     /// <see cref="PoweredMinRpmFraction"/> through that slip.
     /// </summary>
@@ -107,13 +107,18 @@ public sealed class GearRatioTracker
 
         AddRadiusSample(packet);
 
-        if (packet.Gear != _lastGear)
+        // The settle window counts driving packets only: waiting in gear at a
+        // standstill or with the clutch held must not use it up before the
+        // clutch engages (a launch slips the automatic clutch as well).
+        if (packet.Gear != _lastGear || packet.Clutch != 0 || packet.SpeedMs < MinSpeedMs)
         {
             _lastGear = packet.Gear;
             _packetsInGear = 0;
         }
-
-        _packetsInGear++;
+        else
+        {
+            _packetsInGear++;
+        }
 
         if (!IsLearnableGear(packet.Gear)
             || packet.Clutch != 0 // clutch pedal pressed (0..255, 0 = released)
@@ -185,12 +190,14 @@ public sealed class GearRatioTracker
         _poweredSpeedPerRpm.Clear();
         _wheelRadius.Clear();
         _highestGearSeen = 0;
+        _lastGear = 0;
+        _packetsInGear = 0;
         _version++;
     }
 
     private void AddPoweredSample(Fh6Packet p)
     {
-        if (_packetsInGear <= PoweredSettlePackets
+        if (_packetsInGear < PoweredSettlePackets
             || p.Accel < PowerCurveTracker.FullThrottleAccel
             || !(p.CurrentEngineRpm >= p.EngineMaxRpm * PoweredMinRpmFraction))
         {
