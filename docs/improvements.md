@@ -26,11 +26,10 @@ must land first.
 
 | ID | Item |
 | --- | --- |
-| BUG-3 | HUD freezes after menus/loading screens |
 | DATA-6 | Verify tire temperature ranges |
 | UI-14 – UI-16 | Settings window, layout mode, themes |
 | FUNC-15 | Configurable timer catalogue |
-| FEAT-1 – FEAT-4 | Laps, grip, under/oversteer, suspension |
+| FEAT-1, FEAT-4 | Laps, suspension |
 | DIST-1 | Better packaging |
 | DOC-1 | README rewrite |
 
@@ -398,12 +397,20 @@ must land first.
     compare at the same lap distance. Hidden outside races, where the lap
     fields are 0.
 
-- [ ] **FEAT-2 — Grip panel** *(M)*
+- [x] **FEAT-2 — Grip panel** *(M)*
+  - Done in `GripAnalyzer` and `GripPanel`. A third warning, SLIDE, covers a
+    tire past the limit that neither spins nor locks; the handbrake counts
+    as braking. Warnings hold for 250 ms so short lockups are readable.
   - Per corner: wheelspin (slip ratio > 1 under throttle) and lockup
     (slip ratio < −1 under brake) warnings, plus a traction-limit bar from
     `TireCombinedSlip*` (0 = full grip, > 1 = sliding).
 
-- [ ] **FEAT-3 — Understeer/oversteer indicator** *(M)*
+- [x] **FEAT-3 — Understeer/oversteer indicator** *(M)*
+  - Done, in the grip panel: a marker for the front/rear slip-angle
+    difference, named only once the leading axle is past its grip limit.
+    Front slip while countersteering (steering against the yaw rate) or not
+    steering does not count as understeer. The thresholds are first guesses;
+    `--debug` logs `grip balance=…` with the values behind each change.
   - Compare front vs rear `TireSlipAngle*` (front sliding more = understeer,
     rear more = oversteer), cross-checked with yaw rate
     (`AngularVelocityY`) against steering input. Could live in the grip
@@ -604,15 +611,18 @@ Wave 2 (2026-12-20), proposed order:
 
 ## Bugs and post-mortems
 
-- [ ] **BUG-3 — HUD freezes after menus or loading screens** *(from TODO.md)*
+- [x] **BUG-3 — HUD freezes after menus or loading screens** *(from TODO.md, fixed in `2ca5fbf`)*
   - **Symptom:** parts of the overlay stay visible but stuck, do not react
     to clicks, and stop showing new data. Seems to happen mostly after a
     menu or loading screen.
-  - **So far:** the frame loop moved from `CompositionTarget.Rendering`
-    (which stopped firing when nothing was dirty) to a `DispatcherTimer`
-    (`2ca5fbf`); crash and render-stall diagnostics (`cdc3210`) and a
-    reentrancy guard for presentation repairs (`954a8cf`) were added. Not
-    confirmed fixed: check `hud.log` after the next freeze.
+  - **Cause and fix:** WPF stopped raising `CompositionTarget.Rendering`
+    when nothing on screen was dirty, so telemetry processing froze and
+    hidden panels never came back. `2ca5fbf` drives the frame loop from a
+    `DispatcherTimer` instead. Earlier steps: crash and render-stall
+    diagnostics (`cdc3210`) and a reentrancy guard for presentation repairs
+    (`954a8cf`).
+  - Closed 2026-12-21: no freeze seen in play for a while. The watchdog
+    stays; if it comes back, look for `RENDER STALLED` in `hud.log`.
 
 - [x] **BUG-4 — Redline shift point from a partly learned power curve** *(wave 2)*
   - Done in PR #27.
