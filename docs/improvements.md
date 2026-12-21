@@ -5,10 +5,9 @@ former `TODO.md` is merged into this file). Proposals come from repo reviews
 (UI, functionality, architecture, testing, telemetry data) and from driving
 feedback.
 
-**Legend.** Checked items (`- [x]`) are agreed work; unchecked items
-(`- [ ]`) are declined or deferred proposals (decision noted inline). An
-agreed item is done unless it carries a **Status** line (*Open*,
-*In review*, *Implemented, not merged*).
+**Legend.** `- [x]` done; `- [ ]` open (agreed, not done yet); a plain
+bullet without a box is a declined or deferred proposal, with the decision
+noted inline. The table below lists every open item.
 
 Items are tagged with effort: **S** = small (< half a day), **M** = medium
 (1–2 days), **L** = large (multi-day refactor). "Depends on" lists items that
@@ -25,17 +24,15 @@ must land first.
 
 ## Open work at a glance
 
-| ID | Item | Status |
-| --- | --- | --- |
-| FUNC-15 | Configurable timer catalogue | Open |
-| BUG-3 | HUD freezes after menus/loading screens | Open |
-| DATA-6 | Verify tire temperature ranges | Open |
-| UI-12 | Tray icon | In review |
-| UI-14 – UI-16 | Settings window, layout mode, themes | Open |
-| FEAT-1 – FEAT-4 | Laps, grip, under/oversteer, suspension | Open |
-| FEAT-6 | Top speed per gear | In review |
-| DIST-1 | Better packaging | Open |
-| DOC-1 | README rewrite | Open |
+| ID | Item |
+| --- | --- |
+| BUG-3 | HUD freezes after menus/loading screens |
+| DATA-6 | Verify tire temperature ranges |
+| UI-14 – UI-16 | Settings window, layout mode, themes |
+| FUNC-15 | Configurable timer catalogue |
+| FEAT-1 – FEAT-4 | Laps, grip, under/oversteer, suspension |
+| DIST-1 | Better packaging |
+| DOC-1 | README rewrite |
 
 ---
 
@@ -56,7 +53,7 @@ must land first.
     stays manual.
   - Update `Telemetry/TireCompound.cs` + context menu (`MainWindow.xaml`).
 
-- [ ] **DATA-3 — °F / °C display toggle** *(S)*
+- **DATA-3 — °F / °C display toggle** *(S)*
   - **Declined:** HUD stays °C-only.
 
 - [x] **DATA-4 — Document the Data Out "Format" setting** *(S)*
@@ -71,17 +68,16 @@ must land first.
     "WAITING FOR TELEMETRY" (the listener silently drops datagrams != 324
     bytes).
 
-- [ ] **DATA-5 — Verify FH5 vs FH6 layout claim in docs** *(S)*
+- **DATA-5 — Verify FH5 vs FH6 layout claim in docs** *(S)*
   - **Declined:** FH6-only scope.
 
-- [x] **DATA-6 — Verify tire operating temperature ranges** *(M, from TODO.md)*
-  - **Status:** Open.
+- [ ] **DATA-6 — Verify tire operating temperature ranges** *(M, from TODO.md)*
   - The `TireCompound` presets are community approximations `[SRC]`.
     Calibrate them against in-game behavior per compound.
   - The visibility part (larger state and signed delta above the current
     temperature) was resolved in issue #4.
 
-- [ ] **DATA-7 — Detect the equipped compound or its effective range** *(L, wave 2)*
+- **DATA-7 — Detect the equipped compound or its effective range** *(L, wave 2)*
   - **Deferred (research):** FH6 Data Out has no compound, tire wear, or
     grip-coefficient field, so neither the compound nor whether a tire is
     really "in its window" can be read. The in-range state is only the
@@ -96,7 +92,7 @@ must land first.
 
 ## UI
 
-- [ ] **UI-1 — Live packet rate + error count in footer** *(S)*
+- **UI-1 — Live packet rate + error count in footer** *(S)*
   - **Declined:** a permanent Hz readout spends screen space on a rare
     diagnostic. The existing status ("NO DATA", "WAITING FOR TELEMETRY ·
     UDP n") already covers broken input. Counters stay available in `UdpTelemetryListener`
@@ -113,7 +109,7 @@ must land first.
     tire is off target (e.g. "HOT +8°") in the existing state slot — that is
     what tuning actually reacts to.
 
-- [ ] **UI-4 — Auto-scaling speed bar** *(S)*
+- **UI-4 — Auto-scaling speed bar** *(S)*
   - **Postponed:** bar stays fixed 0–300 km/h (matches the timer zones); the
     speed number is already uncapped. The bar's value is marginal — revisit
     only if it earns its space, otherwise consider deleting it.
@@ -149,8 +145,7 @@ must land first.
     that the in-range colors depend on a manual selection, and it reminds
     the driver to change it after a car switch (see DATA-7).
 
-- [x] **UI-12 — Tray icon** *(S, wave 2)*
-  - **Status:** In review.
+- [x] **UI-12 — Tray icon** *(S, wave 2, done in PR #30)*
   - In click-through mode, right-click passes to the game, so the hotkey
     is the only way back to the menu. A tray icon with the same menu (plus
     settings and quit) is always reachable.
@@ -175,19 +170,16 @@ must land first.
     `GameProcessNames` (default `ForzaHorizon6`). Panels no longer take
     focus when they re-show (`ShowActivated = false`).
 
-- [x] **UI-14 — Settings window** *(M, wave 2)*
-  - **Status:** Open.
+- [ ] **UI-14 — Settings window** *(M, wave 2)*
   - Port, tire compound and range, per-panel visibility and auto-hide,
     timers (FUNC-15), theme (UI-16), hotkeys. Today most of these need a
     `config.json` edit. Reachable from the context menu and the tray icon.
 
-- [x] **UI-15 — Layout mode** *(M, wave 2)*
-  - **Status:** Open.
+- [ ] **UI-15 — Layout mode** *(M, wave 2)*
   - Explicit edit mode with snap-to-grid, alignment guides, "reset layout",
     and named layout presets (e.g. minimal, full, tuning).
 
-- [x] **UI-16 — Themes** *(M, wave 2)*
-  - **Status:** Open.
+- [ ] **UI-16 — Themes** *(M, wave 2)*
   - A few preset themes plus accessibility themes: a color-blind-safe
     palette (tire states and shift lights rely on red/green/yellow today),
     high contrast, and global and per-panel opacity. Move all brushes in
@@ -257,7 +249,7 @@ must land first.
   - `HudConfig.Load` silently falls back to defaults on malformed JSON. Show a
     status-line warning ("CONFIG INVALID, USING DEFAULTS").
 
-- [ ] **FUNC-6 — Simulator cold-start temps** *(S)*
+- **FUNC-6 — Simulator cold-start temps** *(S)*
   - **Declined:** premise was wrong — cruise starts at ~60 °C, which is below
     every preset's minimum, so the COLD state already appears and the sim
     warms through the full spectrum.
@@ -357,15 +349,15 @@ must land first.
   - Done: two panel context-menu items, "Reset power curve (this car)" and
     "Reset learned shift data". `LearnedCarData` (telemetry library) owns the
     power curve, gear ratios and shift advisor and is the one reset path, also
-    used on a `CarOrdinal` change. The commands are `HudMenuAction`s on
-    `HudState`, so a tray menu (UI-12) can list them as well.
+    used on a `CarOrdinal` change. The commands are `HudMenuItem`s on
+    `HudState`, so the tray menu (UI-12) lists them as well.
   - Context-menu (and later tray) item "Reset power curve (this car)" that
     clears the power curve, and "Reset learned shift data" that also clears
     the gear ratios and the advisor latch. Wanted regardless of FUNC-14:
     after a tune the old curve keeps feeding the shift advice until enough
     new pulls replace it.
 
-- [ ] **FUNC-14 — Persist learned data per car** *(M, wave 2)*
+- **FUNC-14 — Persist learned data per car** *(M, wave 2)*
   - **Deferred:** save the power curve and gear ratios per `CarOrdinal`, so
     a restart or a car swap does not require new pulls.
   - Only valid while the car's tune is unchanged, which cannot be fully
@@ -377,8 +369,7 @@ must land first.
   - *Depends on:* FUNC-13 (a manual reset is the escape hatch for tunes
     the fingerprint misses).
 
-- [x] **FUNC-15 — Configurable timer catalogue** *(M, wave 2)*
-  - **Status:** Open.
+- [ ] **FUNC-15 — Configurable timer catalogue** *(M, wave 2)*
   - More timer types without cluttering the panel: 0–100, 100–200,
     200–300 km/h (current), 0–60 mph, 100–0 km/h braking (time and
     distance), quarter mile (402 m from `DistanceTraveled`), and
@@ -386,7 +377,7 @@ must land first.
     shows (config first, settings window later, UI-14); default stays the
     current three.
 
-- [ ] **FUNC-16 — Torque curve overlay** *(S, wave 2)*
+- **FUNC-16 — Torque curve overlay** *(S, wave 2)*
   - **Declined:** torque is power divided by engine speed
     (`T = P / ω`), so it adds no information the power curve lacks. Shift
     points depend on power only: at a given road speed, wheel torque is
@@ -398,8 +389,7 @@ must land first.
 
 ## New panels and features (wave 2)
 
-- [x] **FEAT-1 — Laps panel** *(M)*
-  - **Status:** Open.
+- [ ] **FEAT-1 — Laps panel** *(M)*
   - Current, last, and best lap from `CurrentLap`, `LastLap`, `BestLap`,
     plus `LapNumber` and `RacePosition`. Live delta to the best lap:
     `DistanceTraveled` is total distance, so save its value when
@@ -408,21 +398,18 @@ must land first.
     compare at the same lap distance. Hidden outside races, where the lap
     fields are 0.
 
-- [x] **FEAT-2 — Grip panel** *(M)*
-  - **Status:** Open.
+- [ ] **FEAT-2 — Grip panel** *(M)*
   - Per corner: wheelspin (slip ratio > 1 under throttle) and lockup
     (slip ratio < −1 under brake) warnings, plus a traction-limit bar from
     `TireCombinedSlip*` (0 = full grip, > 1 = sliding).
 
-- [x] **FEAT-3 — Understeer/oversteer indicator** *(M)*
-  - **Status:** Open.
+- [ ] **FEAT-3 — Understeer/oversteer indicator** *(M)*
   - Compare front vs rear `TireSlipAngle*` (front sliding more = understeer,
     rear more = oversteer), cross-checked with yaw rate
     (`AngularVelocityY`) against steering input. Could live in the grip
     panel.
 
-- [x] **FEAT-4 — Suspension panel** *(M)*
-  - **Status:** Open.
+- [ ] **FEAT-4 — Suspension panel** *(M)*
   - Per-corner travel bars from `NormalizedSuspensionTravel*` and a
     bottoming-out counter (travel at ~1.0) per corner, resettable. A key
     tuning aid for spring and ride-height changes.
@@ -438,8 +425,8 @@ must land first.
   - Mapping in `CarInfo` (D, C, B, A, S1, S2, R, X; the letters between
     D = 0 and X = 7 are `[SRC]`; drivetrain 0/1/2 = FWD/RWD/AWD per spec).
 
-- [x] **FEAT-6 — Gearing info (top speed per gear)** *(S)*
-  - **Status:** In review. A top-speed row under the engine panel's power
+- [x] **FEAT-6 — Gearing info (top speed per gear)** *(S, done in PR #30)*
+  - A top-speed row under the engine panel's power
     stats: one column per gear, the gear number above its top speed in
     large digits, the current gear highlighted, hidden until a value is
     known. The driven wheels' rolling radius is learned in
@@ -476,25 +463,25 @@ must land first.
   - Original proposal: speed at redline per gear and the RPM drop per
     upshift, from the learned ratios, in the engine or speed panel.
 
-- [ ] **FEAT-7 — Live route map** *(M)*
+- **FEAT-7 — Live route map** *(M)*
   - **Deferred (needs a use case):** a trace of `PositionX/Z` with the
     car's position. In races it could show the circuit with the best lap's
     line or braking points; in free roam it duplicates the game's minimap.
 
-- [ ] **FEAT-8 — Drift meter** *(M)* — **Deferred:** drift angle
+- **FEAT-8 — Drift meter** *(M)* — **Deferred:** drift angle
   (`atan2(VelocityX, VelocityZ)`), duration, and a simple score.
 
-- [ ] **FEAT-9 — Jumps and speed traps** *(S–M)* — **Deferred:** airtime
+- **FEAT-9 — Jumps and speed traps** *(S–M)* — **Deferred:** airtime
   and distance while all four wheels are at full extension; peak speed held
   for a few seconds.
 
-- [ ] **FEAT-10 — Input telemetry** *(S–M)* — **Deferred:** throttle,
+- **FEAT-10 — Input telemetry** *(S–M)* — **Deferred:** throttle,
   brake, clutch, and handbrake bars with a rolling trace, plus steering.
 
-- [ ] **FEAT-11 — G-force meter** *(S)* — **Deferred:** friction circle
+- **FEAT-11 — G-force meter** *(S)* — **Deferred:** friction circle
   from `AccelerationX/Z` with peak lateral and longitudinal g.
 
-- [ ] **FEAT-12 — Platform features** — **Declined for now** (no current
+- **FEAT-12 — Platform features** — **Declined for now** (no current
   use): UDP forwarding to other apps, session record and replay, a
   second-screen web dashboard, and hardware shift lights.
 
@@ -502,14 +489,12 @@ must land first.
 
 ## Distribution and docs
 
-- [x] **DIST-1 — Better packaging** *(M, wave 2)*
-  - **Status:** Open.
+- [ ] **DIST-1 — Better packaging** *(M, wave 2)*
   - Self-contained single-file build on GitHub Releases, an update check
     against the latest release, and an optional first-run check of the
     connection (port, firewall, Data Out settings).
 
-- [x] **DOC-1 — Rewrite the README** *(S, from TODO.md)*
-  - **Status:** Open.
+- [ ] **DOC-1 — Rewrite the README** *(S, from TODO.md)*
   - The README is out of date. Make it shorter and more visual (screenshots
     or GIFs), and move reference detail (config keys, troubleshooting) to
     `docs/`.
@@ -532,7 +517,7 @@ must land first.
     - clean `MainWindow` ↔ `Telemetry` boundary.
   - *Depends on:* nothing. *Enables:* CI-1 (ubuntu job), TEST-1/3/4 on Linux.
 
-- [ ] **ARCH-2 — Extract `HudPresenter` from `MainWindow`** *(L)*
+- **ARCH-2 — Extract `HudPresenter` from `MainWindow`** *(L)*
   - **Deferred:** the stateful logic (`PowerCurveTracker`,
     `SpeedIntervalTimer`) is already extracted and tested; what remains in
     `MainWindow` is mostly formatting. Refactor only if the UI keeps growing
@@ -549,7 +534,7 @@ must land first.
     datagrams are ignored (pins the Sled-format failure mode). Tests real
     socket behavior, not mocks.
 
-- [ ] **TEST-2 — `TimeProvider` injection for timer tests** *(M)*
+- **TEST-2 — `TimeProvider` injection for timer tests** *(M)*
   - **Declined:** superseded by FUNC-1's `TimestampMs` approach — timer tests
     feed synthetic packet timestamps, so they are instant and deterministic
     without a fake clock.
@@ -562,7 +547,7 @@ must land first.
   - `Find` case-insensitivity, unknown → null, preset sanity (min < max),
     the complete 10-compound set present, default = Rally (pins DATA-2).
 
-- [ ] **TEST-5 — Presenter/render-pipeline tests** *(M)*
+- **TEST-5 — Presenter/render-pipeline tests** *(M)*
   - **Declined for now:** depends on ARCH-2, which is deferred.
 
 - [x] **CI-1 — GitHub Actions workflow** *(S, done)*
@@ -593,7 +578,7 @@ Wave 2 (2026-12-20), proposed order:
 1. **Finish in-flight work:** FUNC-11 + UI-10 (PR #23) and BUG-4
    (PR #27) are merged, BUG-5 and FUNC-12 are done; BUG-3 is still open.
 2. **Quick wins:** FUNC-13, UI-11, UI-13, FEAT-5 are done; UI-12 and
-   FEAT-6 are in review.
+   FEAT-6 are done in PR #30.
 3. **New panels:** FEAT-1 (laps), FEAT-2 + FEAT-3 (grip, under/oversteer),
    FEAT-4 (suspension).
 4. **Configuration:** FUNC-15, UI-14, UI-15, UI-16 (UI-14 first: the
@@ -614,8 +599,7 @@ Wave 2 (2026-12-20), proposed order:
 
 ## Bugs and post-mortems
 
-- [x] **BUG-3 — HUD freezes after menus or loading screens** *(from TODO.md)*
-  - **Status:** Open.
+- [ ] **BUG-3 — HUD freezes after menus or loading screens** *(from TODO.md)*
   - **Symptom:** parts of the overlay stay visible but stuck, do not react
     to clicks, and stop showing new data. Seems to happen mostly after a
     menu or loading screen.
