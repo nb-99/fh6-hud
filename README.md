@@ -55,7 +55,8 @@ interval timers, engine/power data, and shift cues over the game window.
   power. Below it, the top speed per gear in large digits, with the current
   gear highlighted. It comes from the learned gear ratios and the highest
   RPM reached, so it fills in as you drive each gear; rev one gear into the
-  limiter once to make every value exact.
+  limiter once. A gear you have driven at full throttle near its top shows
+  the measured value in white; the other gears are estimates, in grey.
 - **Speed** — large current-speed readout and a 0–300 km/h progress bar.
 - **Status** — connection state, and while live the car's class, PI,
   drivetrain, and cylinder count (e.g. "S1 845 · AWD · 8 CYL").

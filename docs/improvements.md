@@ -455,6 +455,14 @@ must land first.
     below it (as in BUG-5). It now uses `PowerCurveTracker.ReachedRpm`, the
     highest RPM reached at full throttle with the clutch engaged; revving
     any gear into the limiter once makes every gear right.
+  - `[BUG]` Second test: 154 vs 148 km/h in 3rd (+4.1%), 196 vs 191 in 4th
+    (+2.6%). The wheel-based estimate assumes the driven tires do not slip,
+    but under full power they do, more in lower gears. A gear driven at full
+    throttle above 80% of `EngineMaxRpm` now uses the road speed per RPM
+    measured there (`GearRatioTracker.GetPoweredSpeedPerRpm`), which includes
+    the slip. Other gears keep the estimate, scaled by the nearest measured
+    gear's slip and shown in grey. With `--debug`, `hud.log` records the
+    shown speeds and their inputs whenever they change.
   - Original proposal: speed at redline per gear and the RPM drop per
     upshift, from the learned ratios, in the engine or speed panel.
 

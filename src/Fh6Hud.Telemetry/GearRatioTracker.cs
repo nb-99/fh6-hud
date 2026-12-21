@@ -45,10 +45,18 @@ public sealed class GearRatioTracker
     /// </summary>
     private const float MaxRadiusSlipRatio = 0.1f;
 
+    /// <summary>
+    /// Lowest RPM, as a fraction of <c>EngineMaxRpm</c>, for a powered
+    /// speed-per-RPM reading: the top of the gear, where the limiter is
+    /// (in game ~92% of <c>EngineMaxRpm</c>).
+    /// </summary>
+    public const float PoweredMinRpmFraction = 0.8f;
+
     /// <summary>Minimum driven-wheel rotation speed (~2 m/s on a typical wheel).</summary>
     private const float MinWheelRadPerSec = 5f;
 
     private readonly Dictionary<int, GearSamples> _byGear = new();
+    private readonly Dictionary<int, GearSamples> _poweredSpeedPerRpm = new();
     private readonly GearSamples _wheelRadius = new();
     private int _version;
     private int _highestGearSeen;
@@ -89,6 +97,8 @@ public sealed class GearRatioTracker
             return false;
         }
 
+        AddPoweredSample(packet);
+
         float wheel = DrivenWheelRadPerSec(packet);
         if (!(wheel >= MinWheelRadPerSec))
         {
@@ -118,6 +128,18 @@ public sealed class GearRatioTracker
             ? samples.Median
             : null;
 
+    /// <summary>
+    /// Road speed per engine RPM (m/s per rpm) at full throttle near the top
+    /// of the gear, or null until the gear was driven there. Unlike the
+    /// wheel-based ratio this includes the driven tires' slip under power
+    /// (in game 3-4% in 3rd), so <c>limiter RPM × this</c> is the speed the
+    /// gear really tops out at.
+    /// </summary>
+    public float? GetPoweredSpeedPerRpm(int gear) =>
+        _poweredSpeedPerRpm.TryGetValue(gear, out var samples) && samples.Count >= MinSamplesPerGear
+            ? samples.Median
+            : null;
+
     public int GetSampleCount(int gear) =>
         _byGear.TryGetValue(gear, out var samples) ? samples.Count : 0;
 
@@ -134,9 +156,27 @@ public sealed class GearRatioTracker
     public void Reset()
     {
         _byGear.Clear();
+        _poweredSpeedPerRpm.Clear();
         _wheelRadius.Clear();
         _highestGearSeen = 0;
         _version++;
+    }
+
+    private void AddPoweredSample(Fh6Packet p)
+    {
+        if (p.Accel < PowerCurveTracker.FullThrottleAccel
+            || !(p.CurrentEngineRpm >= p.EngineMaxRpm * PoweredMinRpmFraction))
+        {
+            return;
+        }
+
+        if (!_poweredSpeedPerRpm.TryGetValue(p.Gear, out var samples))
+        {
+            samples = new GearSamples();
+            _poweredSpeedPerRpm[p.Gear] = samples;
+        }
+
+        samples.Add(p.SpeedMs / p.CurrentEngineRpm);
     }
 
     private void AddRadiusSample(Fh6Packet p)

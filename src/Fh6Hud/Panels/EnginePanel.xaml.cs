@@ -43,6 +43,7 @@ public partial class EnginePanel : PanelWindow
     // Top-speed cells, one entry per gear column; rebuilt when the number
     // of gears seen changes, otherwise only their texts are updated.
     private readonly List<(TextBlock Gear, TextBlock Speed)> _gearingCells = new();
+    private string _loggedGearing = "";
 
     public EnginePanel(HudState state)
         : base(state, PanelKeys.Engine)
@@ -120,13 +121,36 @@ public partial class EnginePanel : PanelWindow
             var cells = _gearingCells[i];
             SetText(cells.Speed, TopSpeedText(row.TopSpeedKmh));
             bool current = row.Gear == packet.Gear;
-            var gearBrush = current ? _accentBrush : _mutedBrush;
-            if (!ReferenceEquals(cells.Gear.Foreground, gearBrush))
-            {
-                cells.Gear.Foreground = gearBrush;
-                cells.Speed.Foreground = current ? _accentBrush : _textBrush;
-            }
+            cells.Gear.Foreground = current ? _accentBrush : _mutedBrush;
+            // Estimated gears (not yet driven at full throttle near their top) are grey.
+            cells.Speed.Foreground = current ? _accentBrush : row.Measured ? _textBrush : _mutedBrush;
         }
+
+        LogGearingIfChanged(rows, packet.EngineMaxRpm);
+    }
+
+    /// <summary>Debug log of the top speeds and their inputs whenever a shown value changes.</summary>
+    private void LogGearingIfChanged(IReadOnlyList<GearingTable.Row> rows, float maxRpm)
+    {
+        if (!HudLog.Enabled)
+        {
+            return;
+        }
+
+        string shown = string.Join(" ", rows.Select(r =>
+            string.Create(CultureInfo.InvariantCulture, $"{r.Gear}:{TopSpeedText(r.TopSpeedKmh)}{(r.Measured ? "" : "~")}")));
+        if (string.Equals(shown, _loggedGearing, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _loggedGearing = shown;
+        var ratios = State.GearRatios;
+        string inputs = string.Join(" ", rows.Select(r => string.Create(CultureInfo.InvariantCulture,
+            $"{r.Gear}:ratio={ratios.GetRatio(r.Gear):F3},v/rpm={ratios.GetPoweredSpeedPerRpm(r.Gear):F6}")));
+        HudLog.Debug(string.Create(CultureInfo.InvariantCulture,
+            $"top speed {shown} | reachedRpm={State.PowerCurve.ReachedRpm:F0} maxRpm={maxRpm:F0} " +
+            $"radius={ratios.DrivenWheelRadiusM:F4} | {inputs}"));
     }
 
     internal static string TopSpeedText(float? kmh) =>
