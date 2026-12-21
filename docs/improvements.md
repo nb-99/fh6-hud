@@ -33,7 +33,7 @@ must land first.
 | UI-12 | Tray icon | In review |
 | UI-14 – UI-16 | Settings window, layout mode, themes | Open |
 | FEAT-1 – FEAT-4 | Laps, grip, under/oversteer, suspension | Open |
-| FEAT-6 | Gearing info | In review |
+| FEAT-6 | Top speed per gear | In review |
 | DIST-1 | Better packaging | Open |
 | DOC-1 | README rewrite | Open |
 
@@ -438,27 +438,25 @@ must land first.
   - Mapping in `CarInfo` (D, C, B, A, S1, S2, R, X; the letters between
     D = 0 and X = 7 are `[SRC]`; drivetrain 0/1/2 = FWD/RWD/AWD per spec).
 
-- [x] **FEAT-6 — Gearing info** *(S)*
-  - **Status:** In review. A row per gear under the engine panel's power
-    stats: top speed and the upshift's RPM drop, taken at the gear's learned
-    shift point (the reached RPM until there is one). The driven
-    wheels' rolling radius is learned in `GearRatioTracker` (median of road
-    speed ÷ wheel rotation speed while the driven tires' |slip ratio| is
-    below 0.1); `GearingTable` computes the rows. The current gear is
-    highlighted; the grid stays hidden until a value is known.
+- [x] **FEAT-6 — Gearing info (top speed per gear)** *(S)*
+  - **Status:** In review. A top-speed row under the engine panel's power
+    stats: one column per gear, the gear number above its top speed in
+    large digits, the current gear highlighted, hidden until a value is
+    known. The driven wheels' rolling radius is learned in
+    `GearRatioTracker` (median of road speed ÷ wheel rotation speed while
+    the driven tires' |slip ratio| is below 0.1); `GearingTable` computes
+    the speeds.
+  - The RPM drop per upshift was built and then dropped after the first
+    in-game test: rarely useful while driving, and it cost the speeds their
+    space. The speeds were enlarged to read at a glance.
   - `[BUG]` First in-game test (RWD): every gear read ~12% too fast (3rd
     168 vs 148 km/h driven, 4th 214 vs 191), a constant factor across
     gears. The top speed used `EngineMaxRpm`, but FH6's limiter cuts in
     below it (as in BUG-5). It now uses `PowerCurveTracker.ReachedRpm`, the
     highest RPM reached at full throttle with the clutch engaged; revving
     any gear into the limiter once makes every gear right.
-  - Speed at redline per gear and the RPM drop per upshift, from the learned
-    ratios. Since BUG-5 the ratios are rpm per driven-wheel rad/s, so the
-    speed needs the driven wheels' radius too (road speed ÷ wheel rotation
-    speed while not slipping): `EngineMaxRpm / ratio × radius`. The RPM drop
-    needs only the ratio step. Fits into
-    the engine panel (e.g. a compact row under the power curve) or the
-    speed panel; no new panel.
+  - Original proposal: speed at redline per gear and the RPM drop per
+    upshift, from the learned ratios, in the engine or speed panel.
 
 - [ ] **FEAT-7 — Live route map** *(M)*
   - **Deferred (needs a use case):** a trace of `PositionX/Z` with the

@@ -124,12 +124,13 @@
                 </StackPanel>
             </Grid>
 
-            <!-- Gearing info (FEAT-6): speed at the redline and the RPM drop of
-                 each upshift, one column per gear, built in code-behind once
-                 the first ratio and the wheel radius are learned. -->
-            <Grid x:Name="GearingGrid"
-                  Margin="0,10,0,0"
-                  Visibility="Collapsed"/>
+            <!-- Top speed per gear (FEAT-6): one column per gear, built in
+                 code-behind once the first ratio, the wheel radius and a
+                 full-throttle RPM are known. -->
+            <StackPanel x:Name="GearingPanel" Margin="0,12,0,0" Visibility="Collapsed">
+                <TextBlock Text="TOP SPEED PER GEAR · KM/H" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
+                <Grid x:Name="GearingGrid" Margin="0,4,0,0"/>
+            </StackPanel>
         </StackPanel>
     </Border>
 </fh6:PanelWindow>

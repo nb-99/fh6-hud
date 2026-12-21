@@ -52,11 +52,10 @@ interval timers, engine/power data, and shift cues over the game window.
 - **Engine & power** — current RPM, max RPM with a rev bar (redline zone),
   a live power curve built from telemetry samples (peak power per 100-RPM
   bucket), plus current and max power in PS with the estimated RPM at peak
-  power. Below it, a gearing row per gear: the top speed at the limiter
-  (taken at the highest RPM reached, so rev one gear out once) and the
-  RPM drop of the upshift into the next gear (taken at the learned shift
-  point, or the highest RPM reached before there is one). Both come from the learned
-  ratios and fill in as you drive each gear.
+  power. Below it, the top speed per gear in large digits, with the current
+  gear highlighted. It comes from the learned gear ratios and the highest
+  RPM reached, so it fills in as you drive each gear; rev one gear into the
+  limiter once to make every value exact.
 - **Speed** — large current-speed readout and a 0–300 km/h progress bar.
 - **Status** — connection state, and while live the car's class, PI,
   drivetrain, and cylinder count (e.g. "S1 845 · AWD · 8 CYL").
@@ -208,7 +207,7 @@ src/Fh6Hud.Telemetry/       telemetry library (plain net10.0, no WPF)
   PowerCurveTracker.cs      power curve sampling
   GearRatioTracker.cs       per-gear ratio learning (rpm per wheel rad/s)
   ShiftPointAdvisor.cs      optimal upshift RPM from curve + ratios
-  GearingTable.cs           speed at redline and RPM drop per gear
+  GearingTable.cs           top speed per gear
   TireCompound.cs           compound presets
   HudConfig.cs              config load/save (config.json)
   PanelPlacement.cs         panel layout model (fractions of work area)
