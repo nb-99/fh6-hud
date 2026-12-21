@@ -28,11 +28,7 @@ public sealed class TrayIcon : IDisposable
             strip.Items.Add(ToToolStrip(item));
         }
 
-        strip.Opening += (_, _) =>
-        {
-            SyncChecks(strip.Items);
-            UpdateTooltip();
-        };
+        strip.Opening += (_, _) => SyncChecks(strip.Items);
 
         _icon = new Forms.NotifyIcon
         {
@@ -46,12 +42,11 @@ public sealed class TrayIcon : IDisposable
             if (e.Button == Forms.MouseButtons.Left)
             {
                 PanelWindow.ToggleClickThroughAll();
-                UpdateTooltip();
             }
         };
     }
 
-    /// <summary>Shows the click-through state in the tooltip.</summary>
+    /// <summary>Shows the click-through state in the tooltip. Called every frame; no-op while unchanged.</summary>
     public void UpdateTooltip()
     {
         string text = PanelWindow.ClickThrough ? BaseTooltip + " (click-through)" : BaseTooltip;

@@ -105,6 +105,9 @@ public partial class App : Application, IDisposable
         Volatile.Write(ref _lastRenderTimestamp, System.Diagnostics.Stopwatch.GetTimestamp());
         _state!.Tick();
         UpdateGameFocus();
+        // Click-through also changes via Ctrl+Alt+H and the panel menu; a
+        // string compare per frame keeps the tooltip in step with all of them.
+        _tray?.UpdateTooltip();
         foreach (var panel in _panels)
         {
             try
