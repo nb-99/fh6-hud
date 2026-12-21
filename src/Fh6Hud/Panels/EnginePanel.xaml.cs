@@ -96,7 +96,8 @@ public partial class EnginePanel : PanelWindow
     /// </summary>
     private void UpdateGearing(Fh6Packet packet)
     {
-        var rows = GearingTable.Compute(State.GearRatios, State.ShiftAdvisor, packet.EngineMaxRpm);
+        var rows = GearingTable.Compute(
+            State.GearRatios, State.ShiftAdvisor, packet.EngineMaxRpm, State.PowerCurve.ReachedRpm);
         bool any = rows.Any(r => r.RedlineKmh is not null || r.UpshiftDropRpm is not null);
         var visibility = any ? Visibility.Visible : Visibility.Collapsed;
         if (GearingGrid.Visibility != visibility)

@@ -52,9 +52,10 @@ interval timers, engine/power data, and shift cues over the game window.
 - **Engine & power** — current RPM, max RPM with a rev bar (redline zone),
   a live power curve built from telemetry samples (peak power per 100-RPM
   bucket), plus current and max power in PS with the estimated RPM at peak
-  power. Below it, a gearing row per gear: the speed at the redline and the
+  power. Below it, a gearing row per gear: the top speed at the limiter
+  (taken at the highest RPM reached, so rev one gear out once) and the
   RPM drop of the upshift into the next gear (taken at the learned shift
-  point, or the redline before there is one). Both come from the learned
+  point, or the highest RPM reached before there is one). Both come from the learned
   ratios and fill in as you drive each gear.
 - **Speed** — large current-speed readout and a 0–300 km/h progress bar.
 - **Status** — connection state, and while live the car's class, PI,

@@ -89,6 +89,14 @@ public sealed class PowerCurveTracker
 
     public float MaxRpm => _maxRpm;
 
+    /// <summary>
+    /// Highest engine RPM reached at full throttle with the clutch engaged in
+    /// a forward gear, 0 until then. FH6's limiter cuts in below
+    /// <see cref="MaxRpm"/> (<c>EngineMaxRpm</c>), so this is the RPM a gear
+    /// really tops out at once the driver has hit the limiter.
+    /// </summary>
+    public float ReachedRpm { get; private set; }
+
     public float MaxPowerW => _maxPowerW;
 
     public float MaxPowerPs => _maxPowerW / WattsPerPs;
@@ -128,6 +136,7 @@ public sealed class PowerCurveTracker
 
         _maxRpm = maxRpm;
         AllocateBuckets((int)(maxRpm / BucketRpm) + 1);
+        ReachedRpm = 0;
         _maxPowerW = 0;
         _maxPowerRpm = 0;
         EndRun();
@@ -145,6 +154,7 @@ public sealed class PowerCurveTracker
     {
         AllocateBuckets(0);
         _maxRpm = 0;
+        ReachedRpm = 0;
         _maxPowerW = 0;
         _maxPowerRpm = 0;
         EndRun();
@@ -244,6 +254,7 @@ public sealed class PowerCurveTracker
             return;
         }
 
+        ReachedRpm = Math.Max(ReachedRpm, packet.CurrentEngineRpm);
         Record(BucketIndex(packet.CurrentEngineRpm), packet.PowerWatts);
     }
 

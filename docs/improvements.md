@@ -440,12 +440,18 @@ must land first.
 
 - [x] **FEAT-6 — Gearing info** *(S)*
   - **Status:** In review. A row per gear under the engine panel's power
-    stats: speed at `EngineMaxRpm` and the upshift's RPM drop, taken at the
-    gear's learned shift point (redline until there is one). The driven
+    stats: top speed and the upshift's RPM drop, taken at the gear's learned
+    shift point (the reached RPM until there is one). The driven
     wheels' rolling radius is learned in `GearRatioTracker` (median of road
     speed ÷ wheel rotation speed while the driven tires' |slip ratio| is
     below 0.1); `GearingTable` computes the rows. The current gear is
     highlighted; the grid stays hidden until a value is known.
+  - `[BUG]` First in-game test (RWD): every gear read ~12% too fast (3rd
+    168 vs 148 km/h driven, 4th 214 vs 191), a constant factor across
+    gears. The top speed used `EngineMaxRpm`, but FH6's limiter cuts in
+    below it (as in BUG-5). It now uses `PowerCurveTracker.ReachedRpm`, the
+    highest RPM reached at full throttle with the clutch engaged; revving
+    any gear into the limiter once makes every gear right.
   - Speed at redline per gear and the RPM drop per upshift, from the learned
     ratios. Since BUG-5 the ratios are rpm per driven-wheel rad/s, so the
     speed needs the driven wheels' radius too (road speed ÷ wheel rotation

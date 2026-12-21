@@ -322,6 +322,19 @@ public class PowerCurveTrackerTests
         Assert.Equal(0f, tracker.Buckets[60]);
     }
 
+    [Fact]
+    public void ReachedRpm_IsTheHighestFullThrottleRpm_BelowEngineMaxRpm()
+    {
+        var tracker = new PowerCurveTracker();
+        tracker.Configure(7000f);
+        Drive(tracker, 5000f, 400_000f, fromMs: 0, toMs: 1500);
+        Drive(tracker, 6150f, 380_000f, fromMs: 1516, toMs: 2000); // the limiter, below 7000
+        Assert.Equal(6150f, tracker.ReachedRpm);
+
+        tracker.Reset();
+        Assert.Equal(0f, tracker.ReachedRpm);
+    }
+
     [Theory]
     [InlineData((byte)0)]  // reverse
     [InlineData((byte)11)] // neutral
