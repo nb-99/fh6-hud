@@ -6,9 +6,10 @@ public class GearingTableTests
 {
     private const float WheelRadiusM = 0.33f;
 
-    private static void Drive(LearnedCarData car, byte gear, float rpm, float speedMs)
+    private static void Drive(LearnedCarData car, byte gear, float rpm, float speedMs,
+        int samples = GearingTable.MinRatioSamples)
     {
-        for (int i = 0; i < GearRatioTracker.MinSamplesPerGear; i++)
+        for (int i = 0; i < samples; i++)
         {
             var bytes = new Fh6PacketBuilder()
                 .IsRaceOn(1).EngineMaxRpm(8000f).CurrentEngineRpm(rpm).Gear(gear).DrivetrainType(1)
@@ -79,5 +80,45 @@ public class GearingTableTests
         Assert.Equal(7000f / 4000f * 72f * 0.96f, rows[2].TopSpeedKmh!.Value, 1);
         Assert.False(rows[3].Measured);
         Assert.Equal(7000f / 3000f * 72f * 0.96f, rows[3].TopSpeedKmh!.Value, 1);
+    }
+
+    [Fact]
+    public void FreshlyEngagedGear_IsNotEstimatedUntilItsRatioSettled()
+    {
+        // In game the estimate right after an upshift started ~5% low (clutch
+        // still slipping) and climbed for a quarter second.
+        var car = new LearnedCarData();
+        Drive(car, gear: 1, rpm: 4000f, speedMs: 10f);
+        Drive(car, gear: 2, rpm: 3000f, speedMs: 10f, samples: GearRatioTracker.MinSamplesPerGear);
+
+        var rows = GearingTable.Compute(car.GearRatios, maxRpm: 8000f, reachedRpm: 7000f);
+
+        Assert.NotNull(rows[0].TopSpeedKmh);
+        Assert.Null(rows[1].TopSpeedKmh);
+    }
+
+    [Fact]
+    public void Wheelspin_IsNotMeasuredAsTopSpeed()
+    {
+        // In game a launch with wheelspin measured 57 km/h for a 1st gear
+        // that tops out at ~134: the road was 58% slower than the wheels.
+        var car = new LearnedCarData();
+        Drive(car, gear: 1, rpm: 4000f, speedMs: 10f);
+        for (int i = 0; i < GearRatioTracker.MinSamplesPerGear * 3; i++)
+        {
+            float wheel = 7000f / 4000f * 10f / WheelRadiusM;
+            var bytes = new Fh6PacketBuilder()
+                .IsRaceOn(1).EngineMaxRpm(8000f).CurrentEngineRpm(7000f).Gear(1).DrivetrainType(1)
+                .Accel(255).SpeedMs(wheel * WheelRadiusM * 0.42f)
+                .WheelRotationSpeed(10f / WheelRadiusM, 10f / WheelRadiusM, wheel, wheel)
+                .TireSlipRatio(0f, 0f, 3f, 3f)
+                .Build();
+            car.GearRatios.AddSample(Fh6Packet.Parse(bytes)!);
+        }
+
+        var rows = GearingTable.Compute(car.GearRatios, maxRpm: 8000f, reachedRpm: 7000f);
+
+        Assert.False(rows[0].Measured);
+        Assert.Equal(7000f / 4000f * 36f, rows[0].TopSpeedKmh!.Value, 1);
     }
 }

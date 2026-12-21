@@ -108,7 +108,7 @@ public partial class EnginePanel : PanelWindow
 
         if (packet.Gear != _pullGear)
         {
-            if (_pullMaxKmh > 0f)
+            if (_pullMaxKmh > 0f && GearRatioTracker.IsLearnableGear(_pullGear))
             {
                 HudLog.Debug(string.Create(CultureInfo.InvariantCulture,
                     $"pull gear={_pullGear} maxSpeed={_pullMaxKmh:F1}km/h maxRpm={_pullMaxRpm:F0} " +

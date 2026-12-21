@@ -52,6 +52,14 @@ public sealed class GearRatioTracker
     /// </summary>
     public const float PoweredMinRpmFraction = 0.8f;
 
+    /// <summary>
+    /// Largest driven-wheel slip (1 − road speed ÷ wheel speed × radius) for
+    /// a powered reading. Normal slip at the top of a gear was 2-7% in game; a
+    /// launch with wheelspin read 58% and showed 57 km/h for a 1st gear
+    /// that tops out at ~134.
+    /// </summary>
+    public const float MaxPoweredSlip = 0.15f;
+
     /// <summary>Minimum driven-wheel rotation speed (~2 m/s on a typical wheel).</summary>
     private const float MinWheelRadPerSec = 5f;
 
@@ -168,6 +176,14 @@ public sealed class GearRatioTracker
             || !(p.CurrentEngineRpm >= p.EngineMaxRpm * PoweredMinRpmFraction))
         {
             return;
+        }
+
+        float wheel = DrivenWheelRadPerSec(p);
+        if (DrivenWheelRadiusM is not { } radius
+            || !(wheel >= MinWheelRadPerSec)
+            || p.SpeedMs < wheel * radius * (1f - MaxPoweredSlip))
+        {
+            return; // radius unknown, or wheelspin
         }
 
         if (!_poweredSpeedPerRpm.TryGetValue(p.Gear, out var samples))

@@ -8,6 +8,14 @@ namespace Fh6Hud.Telemetry;
 public static class GearingTable
 {
     /// <summary>
+    /// Ratio readings a gear needs before its top speed is estimated (~1 s at
+    /// 60 Hz). Right after a shift the clutch still slips; with the advisor's
+    /// minimum of 10 readings the estimate started ~5% low and climbed to
+    /// its value over the next quarter second in game.
+    /// </summary>
+    public const int MinRatioSamples = 60;
+
+    /// <summary>
     /// One gear's top speed. <see cref="TopSpeedKmh"/> is null before any
     /// full-throttle RPM was reached and while the gear cannot be estimated.
     /// <see cref="Measured"/> is true when the gear was driven at full
@@ -59,7 +67,8 @@ public static class GearingTable
 
     /// <summary>Road speed per RPM if the driven tires did not slip (m/s per rpm).</summary>
     private static float? NoSlipSpeedPerRpm(GearRatioTracker ratios, int gear) =>
-        ratios.GetRatio(gear) is { } ratio && ratios.DrivenWheelRadiusM is { } radius
+        ratios.GetSampleCount(gear) >= MinRatioSamples
+        && ratios.GetRatio(gear) is { } ratio && ratios.DrivenWheelRadiusM is { } radius
             ? radius / ratio
             : null;
 

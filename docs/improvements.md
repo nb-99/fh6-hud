@@ -463,6 +463,16 @@ must land first.
     the slip. Other gears keep the estimate, scaled by the nearest measured
     gear's slip and shown in grey. With `--debug`, `hud.log` records the
     shown speeds and their inputs whenever they change.
+  - `[BUG]` Third test, from `hud.log` with two cars. Car 1 matched within
+    1% once settled (62/104/150/191 shown vs 62.7/104.9/150.1/191.9
+    driven), but each grey estimate started ~5% low right after the
+    upshift and climbed for a quarter second (clutch slip in the first
+    ratio readings); estimates now need 60 ratio readings (~1 s) in the
+    gear. Car 2 (very high power) launched with heavy wheelspin: 1st was
+    measured at 57 km/h for a gear that tops out at ~134, 2nd at 80 for
+    ~195, and the grey 3rd inherited that slip (109 for ~272). Full-throttle
+    readings with more than 15% driven-wheel slip are now ignored. Each
+    pull's real maximum is logged as `pull gear=… maxSpeed=… maxRpm=…`.
   - Original proposal: speed at redline per gear and the RPM drop per
     upshift, from the learned ratios, in the engine or speed panel.
 
