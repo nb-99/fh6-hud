@@ -177,4 +177,27 @@ public class GearRatioTrackerTests
         Assert.Null(tracker.GetRatio(1));
         Assert.Equal(0, tracker.GetSampleCount(1));
     }
+
+    [Fact]
+    public void LearnsDrivenWheelRadius_IgnoringWheelspin()
+    {
+        var tracker = new GearRatioTracker();
+        Feed(tracker, gear: 2, rpm: 5000f, speedMs: 20f, count: GearRatioTracker.MinSamplesPerGear);
+
+        // Rear wheels spinning (RWD): road speed per wheel speed is no radius.
+        for (int i = 0; i < GearRatioTracker.MinSamplesPerGear * 2; i++)
+        {
+            var spinning = new Fh6PacketBuilder()
+                .IsRaceOn(1).CurrentEngineRpm(6000f).Gear(2).DrivetrainType(1)
+                .SpeedMs(15f).WheelRotationSpeed(15f / WheelRadiusM, 15f / WheelRadiusM, 80f, 80f)
+                .TireSlipRatio(0f, 0f, 1.5f, 1.5f)
+                .Build();
+            tracker.AddSample(Fh6Packet.Parse(spinning)!);
+        }
+
+        Assert.Equal(WheelRadiusM, tracker.DrivenWheelRadiusM!.Value, 4);
+
+        tracker.Reset();
+        Assert.Null(tracker.DrivenWheelRadiusM);
+    }
 }

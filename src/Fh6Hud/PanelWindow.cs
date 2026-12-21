@@ -31,19 +31,6 @@ public abstract class PanelWindow : Window
     private const int HotkeyId = 1;
     private const int ModControlAlt = 0x2 | 0x1;
 
-    /// <summary>
-    /// Panels offered in the right-click Panels and Auto-hide menus. The status
-    /// panel is deliberately absent: it is the only panel that cannot be hidden.
-    /// </summary>
-    private static readonly (string Key, string Label)[] HideablePanels =
-    {
-        (PanelKeys.Tires, "Tire temps"),
-        (PanelKeys.Engine, "Engine / RPM"),
-        (PanelKeys.ShiftCue, "Shift cue"),
-        (PanelKeys.Intervals, "Intervals"),
-        (PanelKeys.Speedo, "Speedometer"),
-    };
-
     private static readonly List<PanelWindow> All = new();
     private static bool _clickThrough;
     private static bool _hotkeyAttempted;
@@ -699,126 +686,59 @@ public abstract class PanelWindow : Window
 
     private ContextMenu BuildMenu()
     {
+        var model = HudMenu.Build(State);
         var menu = new ContextMenu();
-
-        var compound = new MenuItem { Header = "Tire compound" };
-        foreach (var preset in TireCompound.All)
+        foreach (var item in model)
         {
-            var item = new MenuItem { Header = preset.Name, Tag = preset.Name, IsCheckable = true };
-            item.Click += (_, _) => State.ApplyCompound(preset.Name);
-            compound.Items.Add(item);
+            menu.Items.Add(ToWpf(item));
         }
 
-        menu.Items.Add(compound);
-        menu.Opened += (_, _) => SyncCompoundChecks(compound);
-
-        var reset = new MenuItem { Header = "Reset all timers" };
-        reset.Click += (_, _) => State.ResetTimers();
-        menu.Items.Add(reset);
-
-        foreach (var action in State.LearnedDataActions)
-        {
-            menu.Items.Add(ToMenuItem(action));
-        }
-
-        var clickThrough = new MenuItem { Header = "Click-through (pass input to game)" };
-        clickThrough.Click += (_, _) => ToggleClickThroughAll();
-        menu.Items.Add(clickThrough);
-
-        var panels = new MenuItem { Header = "Panels" };
-        foreach (var (key, label) in HideablePanels)
-        {
-            var item = new MenuItem { Header = label, Tag = key, IsCheckable = true };
-            item.Click += (_, _) => TogglePanelHidden(key);
-            panels.Items.Add(item);
-        }
-
-        panels.Items.Add(new Separator());
-        var showAll = new MenuItem { Header = "Show all panels" };
-        showAll.Click += (_, _) => ShowAllPanels();
-        panels.Items.Add(showAll);
-        menu.Items.Add(panels);
-
-        var autoHide = new MenuItem { Header = "Auto-hide when idle" };
-        foreach (var (key, label) in HideablePanels)
-        {
-            var item = new MenuItem { Header = label, Tag = key, IsCheckable = true };
-            item.Click += (_, _) => TogglePanelAutoHide(key);
-            autoHide.Items.Add(item);
-        }
-
-        menu.Items.Add(autoHide);
-        menu.Opened += (_, _) => SyncPanelChecks(panels, autoHide);
-
-        menu.Items.Add(new Separator());
-
-        var quit = new MenuItem { Header = "Quit" };
-        quit.Click += (_, _) => Application.Current.Shutdown();
-        menu.Items.Add(quit);
-
+        menu.Opened += (_, _) => SyncChecks(menu.Items);
         return menu;
     }
 
-    private static MenuItem ToMenuItem(HudMenuAction action)
+    private static Control ToWpf(HudMenuItem item)
     {
-        var item = new MenuItem { Header = action.Header };
-        item.Click += (_, _) => action.Execute();
-        return item;
+        if (item.IsSeparator)
+        {
+            return new Separator();
+        }
+
+        var menuItem = new MenuItem { Header = item.Header, Tag = item, IsCheckable = item.IsChecked is not null };
+        foreach (var child in item.Children)
+        {
+            menuItem.Items.Add(ToWpf(child));
+        }
+
+        if (item.Execute is { } execute)
+        {
+            menuItem.Click += (_, e) =>
+            {
+                // Click bubbles to the submenu header; run each command once.
+                if (ReferenceEquals(e.OriginalSource, menuItem))
+                {
+                    execute();
+                }
+            };
+        }
+
+        return menuItem;
     }
 
-    private void SyncCompoundChecks(MenuItem compoundMenu)
+    private static void SyncChecks(ItemCollection items)
     {
-        foreach (var entry in compoundMenu.Items)
+        foreach (var entry in items)
         {
-            if (entry is MenuItem item)
+            if (entry is MenuItem { Tag: HudMenuItem item } menuItem)
             {
-                item.IsChecked = item.Tag is string name
-                    && name.Equals(State.Config.TireCompound, StringComparison.OrdinalIgnoreCase);
+                if (item.IsChecked is { } isChecked)
+                {
+                    menuItem.IsChecked = isChecked();
+                }
+
+                SyncChecks(menuItem.Items);
             }
         }
-    }
-
-    private void SyncPanelChecks(MenuItem hideMenu, MenuItem autoHideMenu)
-    {
-        foreach (var entry in hideMenu.Items)
-        {
-            if (entry is MenuItem { Tag: string key } item)
-            {
-                item.IsChecked = !State.Config.Panels[key].Hidden;
-            }
-        }
-
-        foreach (var entry in autoHideMenu.Items)
-        {
-            if (entry is MenuItem { Tag: string key } item)
-            {
-                item.IsChecked = State.Config.Panels[key].AutoHide;
-            }
-        }
-    }
-
-    private void TogglePanelHidden(string key)
-    {
-        var placement = State.Config.Panels[key];
-        placement.Hidden = !placement.Hidden;
-        State.Config.Save();
-    }
-
-    private void TogglePanelAutoHide(string key)
-    {
-        var placement = State.Config.Panels[key];
-        placement.AutoHide = !placement.AutoHide;
-        State.Config.Save();
-    }
-
-    private void ShowAllPanels()
-    {
-        foreach (var (key, _) in HideablePanels)
-        {
-            State.Config.Panels[key].Hidden = false;
-        }
-
-        State.Config.Save();
     }
 
     private void OnClosed(object? sender, EventArgs e)

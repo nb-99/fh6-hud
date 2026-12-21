@@ -89,6 +89,14 @@ public sealed class PowerCurveTracker
 
     public float MaxRpm => _maxRpm;
 
+    /// <summary>
+    /// Highest engine RPM reached at full throttle with the clutch engaged in
+    /// a forward gear, 0 until then. FH6's limiter cuts in below
+    /// <see cref="MaxRpm"/> (<c>EngineMaxRpm</c>), so this is the RPM a gear
+    /// really tops out at once the driver has hit the limiter.
+    /// </summary>
+    public float ReachedRpm { get; private set; }
+
     public float MaxPowerW => _maxPowerW;
 
     public float MaxPowerPs => _maxPowerW / WattsPerPs;
@@ -128,6 +136,7 @@ public sealed class PowerCurveTracker
 
         _maxRpm = maxRpm;
         AllocateBuckets((int)(maxRpm / BucketRpm) + 1);
+        ReachedRpm = 0;
         _maxPowerW = 0;
         _maxPowerRpm = 0;
         EndRun();
@@ -145,6 +154,7 @@ public sealed class PowerCurveTracker
     {
         AllocateBuckets(0);
         _maxRpm = 0;
+        ReachedRpm = 0;
         _maxPowerW = 0;
         _maxPowerRpm = 0;
         EndRun();
@@ -214,16 +224,6 @@ public sealed class PowerCurveTracker
             StartRun(packet.TimestampMs);
         }
 
-        if (!_settled)
-        {
-            if (ElapsedMs(_settleAtMs, packet.TimestampMs) < 0)
-            {
-                return; // boost still building
-            }
-
-            _settled = true;
-        }
-
         if (packet.Clutch != 0 || !GearRatioTracker.IsLearnableGear(packet.Gear))
         {
             return; // clutch in, neutral or reverse: no drive, power reading is meaningless
@@ -237,6 +237,20 @@ public sealed class PowerCurveTracker
             }
 
             _gearSettling = false;
+        }
+
+        // Before the boost wait, which only matters for power: a fast 1st
+        // gear can hit the limiter within that second.
+        ReachedRpm = Math.Max(ReachedRpm, packet.CurrentEngineRpm);
+
+        if (!_settled)
+        {
+            if (ElapsedMs(_settleAtMs, packet.TimestampMs) < 0)
+            {
+                return; // boost still building
+            }
+
+            _settled = true;
         }
 
         if (!(packet.PowerWatts > 0f))

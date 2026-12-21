@@ -25,6 +25,7 @@ public partial class App : Application, IDisposable
     private DispatcherTimer? _frameTimer;
     private readonly GameFocusGate _focusGate = new();
     private readonly ForegroundWatcher _foreground = new();
+    private TrayIcon? _tray;
 
     // Counters for the watchdog: render ticks since last interval, and the
     // listener's packet counter at the previous interval.
@@ -70,6 +71,8 @@ public partial class App : Application, IDisposable
             panel.Show();
         }
 
+        _tray = new TrayIcon(HudMenu.Build(_state));
+
         // A dispatcher timer drives the frame loop, not CompositionTarget.Rendering.
         // WPF raises Rendering only when something on screen is dirty, so a HUD
         // whose visible panels are static (or whose changing panels are hidden)
@@ -102,6 +105,9 @@ public partial class App : Application, IDisposable
         Volatile.Write(ref _lastRenderTimestamp, System.Diagnostics.Stopwatch.GetTimestamp());
         _state!.Tick();
         UpdateGameFocus();
+        // Click-through also changes via Ctrl+Alt+H and the panel menu; a
+        // string compare per frame keeps the tooltip in step with all of them.
+        _tray?.UpdateTooltip();
         foreach (var panel in _panels)
         {
             try
@@ -239,6 +245,7 @@ public partial class App : Application, IDisposable
     {
         GC.SuppressFinalize(this);
         _frameTimer?.Stop();
+        _tray?.Dispose();
         _watchdog?.Dispose();
         _foreground.Dispose();
         _state?.Dispose();

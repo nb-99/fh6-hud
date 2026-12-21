@@ -322,6 +322,31 @@ public class PowerCurveTrackerTests
         Assert.Equal(0f, tracker.Buckets[60]);
     }
 
+    [Fact]
+    public void ReachedRpm_IsTheHighestFullThrottleRpm_BelowEngineMaxRpm()
+    {
+        var tracker = new PowerCurveTracker();
+        tracker.Configure(7000f);
+        Drive(tracker, 5000f, 400_000f, fromMs: 0, toMs: 1500);
+        Drive(tracker, 6150f, 380_000f, fromMs: 1516, toMs: 2000); // the limiter, below 7000
+        Assert.Equal(6150f, tracker.ReachedRpm);
+
+        tracker.Reset();
+        Assert.Equal(0f, tracker.ReachedRpm);
+    }
+
+    [Fact]
+    public void ReachedRpm_CountsALimiterHitDuringTheBoostWait()
+    {
+        // A fast 1st gear reaches the limiter within the one-second boost wait.
+        var tracker = new PowerCurveTracker();
+        tracker.Configure(7000f);
+        Drive(tracker, 6150f, 380_000f, fromMs: 0, toMs: 500);
+
+        Assert.Equal(6150f, tracker.ReachedRpm);
+        Assert.Equal(0f, tracker.MaxPowerW); // power still waits for boost
+    }
+
     [Theory]
     [InlineData((byte)0)]  // reverse
     [InlineData((byte)11)] // neutral

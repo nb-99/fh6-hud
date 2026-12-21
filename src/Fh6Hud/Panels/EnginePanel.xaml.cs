@@ -17,6 +17,7 @@ public partial class EnginePanel : PanelWindow
 {
     private readonly SolidColorBrush _accentBrush;
     private readonly SolidColorBrush _mutedBrush;
+    private readonly SolidColorBrush _textBrush;
     private int _renderedPowerCurveVersion = -1;
 
     // Canvas size the curve points were last built for. A resize changes the
@@ -39,6 +40,14 @@ public partial class EnginePanel : PanelWindow
     private double _bandHeight = -1;
     private float _bandMaxRpm = -1;
 
+    // Top-speed cells, one entry per gear column; rebuilt when the number
+    // of gears seen changes, otherwise only their texts are updated.
+    private readonly List<(TextBlock Gear, TextBlock Speed)> _gearingCells = new();
+    private string _loggedGearing = "";
+    private byte _pullGear;
+    private float _pullMaxKmh;
+    private float _pullMaxRpm;
+
     public EnginePanel(HudState state)
         : base(state, PanelKeys.Engine)
     {
@@ -46,6 +55,7 @@ public partial class EnginePanel : PanelWindow
 
         _accentBrush = (SolidColorBrush)FindResource("AccentBrush");
         _mutedBrush = (SolidColorBrush)FindResource("MutedBrush");
+        _textBrush = (SolidColorBrush)FindResource("TextBrush");
     }
 
     protected override bool SupportsAutoHide => true;
@@ -80,6 +90,145 @@ public partial class EnginePanel : PanelWindow
         SetText(CurPsText, $"{PowerCurveTracker.WattsToPs(packet.PowerWatts):F0} PS");
         UpdatePowerCurveDot(packet.CurrentEngineRpm, packet.PowerWatts);
         UpdateShiftHint(packet);
+        UpdateGearing(packet);
+        LogPull(packet);
+    }
+
+    /// <summary>
+    /// Debug log of what a gear really reached: the highest speed and RPM at
+    /// full throttle with the clutch engaged, written when the gear changes.
+    /// The ground truth to compare the shown top speed against.
+    /// </summary>
+    private void LogPull(Fh6Packet packet)
+    {
+        if (!HudLog.Enabled)
+        {
+            return;
+        }
+
+        if (packet.Gear != _pullGear)
+        {
+            if (_pullMaxKmh > 0f && GearRatioTracker.IsLearnableGear(_pullGear))
+            {
+                HudLog.Debug(string.Create(CultureInfo.InvariantCulture,
+                    $"pull gear={_pullGear} maxSpeed={_pullMaxKmh:F1}km/h maxRpm={_pullMaxRpm:F0} " +
+                    $"engineMaxRpm={packet.EngineMaxRpm:F0}"));
+            }
+
+            _pullGear = packet.Gear;
+            _pullMaxKmh = 0f;
+            _pullMaxRpm = 0f;
+        }
+
+        if (packet.Accel >= PowerCurveTracker.FullThrottleAccel && packet.Clutch == 0)
+        {
+            _pullMaxKmh = Math.Max(_pullMaxKmh, packet.SpeedKmh);
+            _pullMaxRpm = Math.Max(_pullMaxRpm, packet.CurrentEngineRpm);
+        }
+    }
+
+    /// <summary>
+    /// Fills the top-speed row (FEAT-6): one column per gear with the gear
+    /// number above its top speed, large enough to read at a glance. Hidden
+    /// until a speed is known; the current gear is highlighted.
+    /// </summary>
+    private void UpdateGearing(Fh6Packet packet)
+    {
+        var rows = GearingTable.Compute(State.GearRatios, packet.EngineMaxRpm, State.PowerCurve.ReachedRpm);
+        bool any = rows.Any(r => r.TopSpeedKmh is not null);
+        var visibility = any ? Visibility.Visible : Visibility.Collapsed;
+        if (GearingPanel.Visibility != visibility)
+        {
+            GearingPanel.Visibility = visibility;
+        }
+
+        if (!any)
+        {
+            return;
+        }
+
+        if (_gearingCells.Count != rows.Count)
+        {
+            BuildGearingGrid(rows.Count);
+        }
+
+        for (int i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            var cells = _gearingCells[i];
+            SetText(cells.Speed, TopSpeedText(row.TopSpeedKmh));
+            bool current = row.Gear == packet.Gear;
+            cells.Gear.Foreground = current ? _accentBrush : _mutedBrush;
+            // Estimated gears (not yet driven at full throttle near their top) are grey.
+            cells.Speed.Foreground = current ? _accentBrush : row.Measured ? _textBrush : _mutedBrush;
+        }
+
+        LogGearingIfChanged(rows, packet.EngineMaxRpm);
+    }
+
+    /// <summary>Debug log of the top speeds and their inputs whenever a shown value changes.</summary>
+    private void LogGearingIfChanged(IReadOnlyList<GearingTable.Row> rows, float maxRpm)
+    {
+        if (!HudLog.Enabled)
+        {
+            return;
+        }
+
+        string shown = string.Join(" ", rows.Select(r =>
+            string.Create(CultureInfo.InvariantCulture, $"{r.Gear}:{TopSpeedText(r.TopSpeedKmh)}{(r.Measured ? "" : "~")}")));
+        if (string.Equals(shown, _loggedGearing, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _loggedGearing = shown;
+        var ratios = State.GearRatios;
+        string inputs = string.Join(" ", rows.Select(r => string.Create(CultureInfo.InvariantCulture,
+            $"{r.Gear}:ratio={ratios.GetRatio(r.Gear):F3},v/rpm={ratios.GetPoweredSpeedPerRpm(r.Gear):F6}")));
+        HudLog.Debug(string.Create(CultureInfo.InvariantCulture,
+            $"top speed {shown} | reachedRpm={State.PowerCurve.ReachedRpm:F0} maxRpm={maxRpm:F0} " +
+            $"radius={ratios.DrivenWheelRadiusM:F4} | {inputs}"));
+    }
+
+    internal static string TopSpeedText(float? kmh) =>
+        kmh is { } v ? string.Create(CultureInfo.InvariantCulture, $"{v:F0}") : "--";
+
+    private void BuildGearingGrid(int gears)
+    {
+        GearingGrid.Children.Clear();
+        GearingGrid.ColumnDefinitions.Clear();
+        _gearingCells.Clear();
+
+        var digitFont = (FontFamily)FindResource("DigitFont");
+        for (int gear = 1; gear <= gears; gear++)
+        {
+            GearingGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var gearText = new TextBlock
+            {
+                Text = gear.ToString(CultureInfo.InvariantCulture),
+                FontFamily = digitFont,
+                FontSize = 11,
+                FontWeight = FontWeights.Bold,
+                Foreground = _mutedBrush,
+                HorizontalAlignment = HorizontalAlignment.Center,
+            };
+            var speedText = new TextBlock
+            {
+                Text = "--",
+                FontFamily = digitFont,
+                FontSize = 20,
+                FontWeight = FontWeights.Bold,
+                Foreground = _textBrush,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(3, 0, 3, 0),
+            };
+            var cell = new StackPanel();
+            cell.Children.Add(gearText);
+            cell.Children.Add(speedText);
+            Grid.SetColumn(cell, gear - 1);
+            GearingGrid.Children.Add(cell);
+            _gearingCells.Add((gearText, speedText));
+        }
     }
 
     private void UpdateShiftHint(Fh6Packet packet)

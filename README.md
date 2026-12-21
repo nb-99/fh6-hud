@@ -52,14 +52,20 @@ interval timers, engine/power data, and shift cues over the game window.
 - **Engine & power** — current RPM, max RPM with a rev bar (redline zone),
   a live power curve built from telemetry samples (peak power per 100-RPM
   bucket), plus current and max power in PS with the estimated RPM at peak
-  power.
+  power. Below it, the top speed per gear in large digits, with the current
+  gear highlighted. It comes from the learned gear ratios and the highest
+  RPM reached, so it fills in as you drive each gear; rev one gear into the
+  limiter once. A gear you have driven at full throttle near its top shows
+  the measured value in white; the other gears are estimates, in grey.
 - **Speed** — large current-speed readout and a 0–300 km/h progress bar.
 - **Status** — connection state, and while live the car's class, PI,
   drivetrain, and cylinder count (e.g. "S1 845 · AWD · 8 CYL").
 - **Overlay behavior** — transparent, frameless, always-on-top panels, each
   draggable, and one hotkey (`Ctrl+Alt+H`) away from full click-through so
-  nothing blocks the game. Right-click any panel for the context menu (tire
-  compound, reset timers, click-through, quit).
+  nothing blocks the game. Right-click any panel, or the tray icon, for the
+  HUD menu (tire compound, reset timers, click-through, panels, quit). The
+  tray icon stays reachable in click-through mode and while the HUD is
+  hidden; double-click it to toggle click-through.
 - **Simulator** — develop/test without the game: streams synthetic telemetry
   (launch or cruise scenario).
 
@@ -111,8 +117,8 @@ dotnet run --project tools/Fh6Hud.Simulator --port 45001 --scenario launch
 
 Six panels appear at their configured positions. Drag each one anywhere with
 the left mouse button (the position is saved). `Ctrl+Alt+H` toggles
-click-through so clicks pass to the game; right-click any panel opens the HUD
-menu. While there is no live telemetry the content panels hide and the status
+click-through so clicks pass to the game; right-click any panel or the tray
+icon opens the HUD menu. While there is no live telemetry the content panels hide and the status
 panel stays as a compact indicator.
 
 ### Run without the game (simulator)
@@ -202,12 +208,15 @@ src/Fh6Hud.Telemetry/       telemetry library (plain net10.0, no WPF)
   PowerCurveTracker.cs      power curve sampling
   GearRatioTracker.cs       per-gear ratio learning (rpm per wheel rad/s)
   ShiftPointAdvisor.cs      optimal upshift RPM from curve + ratios
+  GearingTable.cs           top speed per gear
   TireCompound.cs           compound presets
   HudConfig.cs              config load/save (config.json)
   PanelPlacement.cs         panel layout model (fractions of work area)
 src/Fh6Hud/                 WPF overlay app
   HudState.cs               shared telemetry state (listener, trackers, timers)
   PanelWindow.cs            panel base: drag/persist, click-through, menu
+  HudMenu.cs                menu shared by the panels and the tray icon
+  TrayIcon.cs               notification-area icon (WinForms NotifyIcon)
   Panels/                   TirePanel, EnginePanel, ShiftCuePanel,
                             IntervalPanel, SpeedoPanel, StatusPanel
 tools/Fh6Hud.Simulator/     synthetic telemetry generator (no game needed)
