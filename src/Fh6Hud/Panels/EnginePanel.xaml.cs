@@ -44,6 +44,9 @@ public partial class EnginePanel : PanelWindow
     // of gears seen changes, otherwise only their texts are updated.
     private readonly List<(TextBlock Gear, TextBlock Speed)> _gearingCells = new();
     private string _loggedGearing = "";
+    private byte _pullGear;
+    private float _pullMaxKmh;
+    private float _pullMaxRpm;
 
     public EnginePanel(HudState state)
         : base(state, PanelKeys.Engine)
@@ -88,6 +91,40 @@ public partial class EnginePanel : PanelWindow
         UpdatePowerCurveDot(packet.CurrentEngineRpm, packet.PowerWatts);
         UpdateShiftHint(packet);
         UpdateGearing(packet);
+        LogPull(packet);
+    }
+
+    /// <summary>
+    /// Debug log of what a gear really reached: the highest speed and RPM at
+    /// full throttle with the clutch engaged, written when the gear changes.
+    /// The ground truth to compare the shown top speed against.
+    /// </summary>
+    private void LogPull(Fh6Packet packet)
+    {
+        if (!HudLog.Enabled)
+        {
+            return;
+        }
+
+        if (packet.Gear != _pullGear)
+        {
+            if (_pullMaxKmh > 0f)
+            {
+                HudLog.Debug(string.Create(CultureInfo.InvariantCulture,
+                    $"pull gear={_pullGear} maxSpeed={_pullMaxKmh:F1}km/h maxRpm={_pullMaxRpm:F0} " +
+                    $"engineMaxRpm={packet.EngineMaxRpm:F0}"));
+            }
+
+            _pullGear = packet.Gear;
+            _pullMaxKmh = 0f;
+            _pullMaxRpm = 0f;
+        }
+
+        if (packet.Accel >= PowerCurveTracker.FullThrottleAccel && packet.Clutch == 0)
+        {
+            _pullMaxKmh = Math.Max(_pullMaxKmh, packet.SpeedKmh);
+            _pullMaxRpm = Math.Max(_pullMaxRpm, packet.CurrentEngineRpm);
+        }
     }
 
     /// <summary>
