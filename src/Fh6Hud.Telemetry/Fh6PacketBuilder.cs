@@ -86,6 +86,54 @@ public sealed class Fh6PacketBuilder
         return this;
     }
 
+    /// <summary>Normalized slip angles; a magnitude above 1 is loss of grip.</summary>
+    public Fh6PacketBuilder TireSlipAngle(float frontLeft, float frontRight, float rearLeft, float rearRight)
+    {
+        WriteF32(164, frontLeft);
+        WriteF32(168, frontRight);
+        WriteF32(172, rearLeft);
+        WriteF32(176, rearRight);
+        return this;
+    }
+
+    /// <summary>Normalized combined slip; above 1 is loss of grip.</summary>
+    public Fh6PacketBuilder TireCombinedSlip(float frontLeft, float frontRight, float rearLeft, float rearRight)
+    {
+        WriteF32(180, frontLeft);
+        WriteF32(184, frontRight);
+        WriteF32(188, rearLeft);
+        WriteF32(192, rearRight);
+        return this;
+    }
+
+    /// <summary>Yaw rate (AngularVelocityY) in rad/s, positive = turning right.</summary>
+    public Fh6PacketBuilder YawRate(float value)
+    {
+        WriteF32(48, value);
+        return this;
+    }
+
+    /// <summary>Steering input, -127 = full left, 127 = full right.</summary>
+    public Fh6PacketBuilder Steer(sbyte value)
+    {
+        _data[320] = unchecked((byte)value);
+        return this;
+    }
+
+    /// <summary>Brake pedal, 0-255.</summary>
+    public Fh6PacketBuilder Brake(byte value)
+    {
+        _data[316] = value;
+        return this;
+    }
+
+    /// <summary>Handbrake, 0-255.</summary>
+    public Fh6PacketBuilder HandBrake(byte value)
+    {
+        _data[318] = value;
+        return this;
+    }
+
     /// <summary>Wheel rotation speeds in rad/s.</summary>
     public Fh6PacketBuilder WheelRotationSpeed(float frontLeft, float frontRight, float rearLeft, float rearRight)
     {

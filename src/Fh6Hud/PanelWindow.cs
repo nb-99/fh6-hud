@@ -444,7 +444,7 @@ public abstract class PanelWindow : Window
             return;
         }
 
-        // ToolWindow always (six panel windows must not flood Alt-Tab);
+        // ToolWindow always (the panel windows must not flood Alt-Tab);
         // Transparent only while click-through is on (Layered stays once set,
         // mirroring the original single-window behavior).
         var style = GetWindowLongPtr(handle, GwlExStyle) | WsExToolWindow;

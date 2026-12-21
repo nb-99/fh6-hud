@@ -22,8 +22,8 @@ public sealed class HudState : IDisposable
     private int _lastCarOrdinal = int.MinValue;
 
     // The frame loop runs faster than telemetry arrives; each packet is a new
-    // object, so this keeps one packet from counting as several ratio samples.
-    private Fh6Packet? _lastRatioSample;
+    // object, so this keeps one packet from counting as several samples.
+    private Fh6Packet? _lastSample;
 
     public HudState()
     {
@@ -59,6 +59,9 @@ public sealed class HudState : IDisposable
     public GearRatioTracker GearRatios => Learned.GearRatios;
 
     public ShiftPointAdvisor ShiftAdvisor => Learned.ShiftAdvisor;
+
+    /// <summary>Per-wheel grip states and the understeer/oversteer balance.</summary>
+    public GripAnalyzer Grip { get; } = new();
 
     /// <summary>
     /// Manual resets of the learned car data, as UI-agnostic commands so the
@@ -150,10 +153,11 @@ public sealed class HudState : IDisposable
 
         PowerCurve.Configure(packet.EngineMaxRpm);
         PowerCurve.Observe(packet);
-        if (!ReferenceEquals(packet, _lastRatioSample))
+        if (!ReferenceEquals(packet, _lastSample))
         {
-            _lastRatioSample = packet;
+            _lastSample = packet;
             GearRatios.AddSample(packet);
+            Grip.Update(packet);
         }
 
         ShiftAdvisor.Recalculate(packet.EngineMaxRpm);

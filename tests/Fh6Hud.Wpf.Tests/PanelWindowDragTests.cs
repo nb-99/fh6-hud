@@ -140,6 +140,13 @@ public sealed class PanelWindowDragTests
             Assert.Equal("SHIFT --", result.EngineShiftHint.NeutralText);
             Assert.Equal("SHIFT --", result.EngineShiftHint.ReverseText);
 
+            // Grip panel (FEAT-2, FEAT-3).
+            Assert.Equal("SPIN", result.Grip.SpinText);
+            Assert.Equal("", result.Grip.GripText);
+            Assert.Equal(54, result.Grip.HalfBarWidth, 0.01);
+            Assert.Equal("OVERSTEER", result.Grip.BalanceText);
+            Assert.True(result.Grip.MarkerShift < 0, "Oversteer must move the marker toward OVER (left).");
+
             var presentation = result.Presentation;
             Assert.Equal(Visibility.Visible, presentation.ShownAtStart);
             Assert.Equal(Visibility.Collapsed, presentation.ManualHidden);
@@ -304,6 +311,7 @@ public sealed class PanelWindowDragTests
                 RenderLearningAndPriority(),
                 RenderEngineShiftHint(),
                 RenderLearningIndicator(),
+                RenderGrip(),
                 presentation);
         }
         finally
@@ -762,6 +770,37 @@ public sealed class PanelWindowDragTests
         return new LearningIndicatorResult(engineTitle);
     }
 
+    private static GripResult RenderGrip()
+    {
+        var state = new HudState();
+        state.Initialize(portOverride: 0);
+        var panel = new GripPanel(state);
+        panel.Show();
+
+        var packet = Fh6Packet.Parse(new Fh6PacketBuilder()
+            .IsRaceOn(1)
+            .SpeedMs(30f)
+            .Gear(3)
+            .Accel(255)
+            .TireSlipRatio(0f, 0f, 1.5f, 0f)
+            .TireSlipAngle(0.5f, 0.5f, 1.4f, 1.4f)
+            .TireCombinedSlip(0.75f, 0.5f, 1.6f, 0.9f)
+            .Build())!;
+        SetLiveState(state, packet);
+        state.Grip.Update(packet);
+        panel.RenderTick();
+
+        var result = new GripResult(
+            ((TextBlock)panel.FindName("RearLeftState")!).Text,
+            ((TextBlock)panel.FindName("FrontLeftState")!).Text,
+            ((Shapes.Rectangle)panel.FindName("FrontLeftBar")!).Width,
+            ((TextBlock)panel.FindName("BalanceText")!).Text,
+            ((System.Windows.Media.TranslateTransform)panel.FindName("BalanceShift")!).X);
+        panel.Close();
+        state.Dispose();
+        return result;
+    }
+
     private static void EnsureClickThroughOff()
     {
         if (PanelWindow.ClickThrough)
@@ -1045,7 +1084,16 @@ public sealed class PanelWindowDragTests
         LearningAndPriorityResult LearningAndPriority,
         EngineShiftHintResult EngineShiftHint,
         LearningIndicatorResult LearningIndicator,
+        GripResult Grip,
         PresentationResult Presentation);
+
+    [StructLayout(LayoutKind.Auto)]
+    private readonly record struct GripResult(
+        string SpinText,
+        string GripText,
+        double HalfBarWidth,
+        string BalanceText,
+        double MarkerShift);
 
     private readonly record struct ShiftCueResult(
         string UpCueText,

@@ -8,14 +8,14 @@ interval timers, engine/power data, and shift cues over the game window.
 
 ## Features
 
-- **Movable panels** — the HUD is split into six independent panels
-  (tires, engine, shift cue, interval timers, speedometer, status). Drag any panel
+- **Movable panels** — the HUD is split into seven independent panels
+  (tires, grip, engine, shift cue, interval timers, speedometer, status). Drag any panel
   anywhere with the left mouse button; its position is saved to
   `config.json` as fractions of the screen, so the layout survives restarts
   and resolution changes. The default layout: tires bottom-left (20% in),
-  engine bottom-right (right edge at 80% of screen width), interval timers on
-  the right edge at 25% of screen height, speedometer below them, status
-  bottom-middle.
+  grip above them, engine bottom-right (right edge at 80% of screen width),
+  interval timers on the right edge at 25% of screen height, speedometer below
+  them, status bottom-middle.
 - **Shift advisor with progressive shift lights** — the HUD learns the car's
   power curve and gear ratios from telemetry while you drive and computes the
   optimal shift points per gear (where the power you'd have after the shift
@@ -46,6 +46,13 @@ interval timers, engine/power data, and shift cues over the game window.
 - **Tire temperature monitor** — live per-corner temps (FL / FR / RL / RR),
   colored by whether each tire is *cold*, *in its optimal operating range*, or
   *too hot*, based on the selected tire compound.
+- **Grip** — a bar per tire shows how much of its grip is used; the tick marks
+  the limit. Warnings name what a tire past the limit is doing: *SPIN*
+  (wheelspin under throttle), *LOCK* (lockup under brake or handbrake), or
+  *SLIDE*. The balance bar below compares front and rear slip angles: the
+  marker moves toward *UNDER* when the front slides more and toward *OVER* when
+  the rear does, and the title says UNDERSTEER or OVERSTEER once that axle is
+  past its limit.
 - **Interval timers** — 0–100, 100–200, and 200–300 km/h, each auto-starting
   on the moment speed rises through the interval's start (braking can never
   trigger a run). Best time per interval is kept.
@@ -67,7 +74,7 @@ interval timers, engine/power data, and shift cues over the game window.
   tray icon stays reachable in click-through mode and while the HUD is
   hidden; double-click it to toggle click-through.
 - **Simulator** — develop/test without the game: streams synthetic telemetry
-  (launch or cruise scenario).
+  (launch, cruise, or grip scenario).
 
 ## Requirements
 
@@ -115,7 +122,7 @@ dotnet run --project src/Fh6Hud -- --port 45001
 dotnet run --project tools/Fh6Hud.Simulator --port 45001 --scenario launch
 ```
 
-Six panels appear at their configured positions. Drag each one anywhere with
+Seven panels appear at their configured positions. Drag each one anywhere with
 the left mouse button (the position is saved). `Ctrl+Alt+H` toggles
 click-through so clicks pass to the game; right-click any panel or the tray
 icon opens the HUD menu. While there is no live telemetry the content panels hide and the status
@@ -127,8 +134,9 @@ panel stays as a compact indicator.
 dotnet run --project tools/Fh6Hud.Simulator --scenario launch --seconds 30 --rate 60
 ```
 
-Scenarios: `launch` (repeated 0→300+ km/h pulls) and `cruise` (steady cruising
-with tire warm-up).
+Scenarios: `launch` (repeated 0→300+ km/h pulls), `cruise` (steady cruising
+with tire warm-up), and `grip` (cycles through understeer, oversteer,
+wheelspin, and lockup).
 
 ### Tests
 
@@ -177,6 +185,7 @@ Default panel layout:
 ```json
 "Panels": {
   "Tires":     { "X": 0.20, "Y": 0.80, "Anchor": "BottomLeft" },
+  "Grip":      { "X": 0.20, "Y": 0.42, "Anchor": "BottomLeft" },
   "Engine":    { "X": 0.80, "Y": 0.80, "Anchor": "BottomRight" },
   "Intervals": { "X": 1.00, "Y": 0.25, "Anchor": "TopRight" },
   "Speedo":    { "X": 1.00, "Y": 0.42, "Anchor": "TopRight" },
@@ -208,6 +217,7 @@ src/Fh6Hud.Telemetry/       telemetry library (plain net10.0, no WPF)
   PowerCurveTracker.cs      power curve sampling
   GearRatioTracker.cs       per-gear ratio learning (rpm per wheel rad/s)
   ShiftPointAdvisor.cs      optimal upshift RPM from curve + ratios
+  GripAnalyzer.cs           per-wheel grip state, under/oversteer
   GearingTable.cs           top speed per gear
   TireCompound.cs           compound presets
   HudConfig.cs              config load/save (config.json)
@@ -217,7 +227,7 @@ src/Fh6Hud/                 WPF overlay app
   PanelWindow.cs            panel base: drag/persist, click-through, menu
   HudMenu.cs                menu shared by the panels and the tray icon
   TrayIcon.cs               notification-area icon (WinForms NotifyIcon)
-  Panels/                   TirePanel, EnginePanel, ShiftCuePanel,
+  Panels/                   TirePanel, GripPanel, EnginePanel, ShiftCuePanel,
                             IntervalPanel, SpeedoPanel, StatusPanel
 tools/Fh6Hud.Simulator/     synthetic telemetry generator (no game needed)
 tests/Fh6Hud.Tests/         unit tests (parser, timers, power curve, gear

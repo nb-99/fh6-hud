@@ -68,6 +68,8 @@ public sealed class HudConfig
     {
         // Tire temps bottom-left, 20% in from the left and bottom edges.
         [PanelKeys.Tires] = new() { X = 0.20, Y = 0.80, Anchor = PanelAnchor.BottomLeft, IdleHideSeconds = 2.0 },
+        // Grip above the tire temps, sharing their left edge.
+        [PanelKeys.Grip] = new() { X = 0.20, Y = 0.42, Anchor = PanelAnchor.BottomLeft },
         // Engine/RPM bottom-right, right edge at 80% of the screen width.
         [PanelKeys.Engine] = new() { X = 0.80, Y = 0.80, Anchor = PanelAnchor.BottomRight },
         // Interval timers on the right edge at 25% of the screen height...

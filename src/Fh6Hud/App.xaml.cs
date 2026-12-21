@@ -61,6 +61,7 @@ public partial class App : Application, IDisposable
         // registration and stays visible even without telemetry.
         _panels.Add(new Panels.StatusPanel(_state));
         _panels.Add(new Panels.TirePanel(_state));
+        _panels.Add(new Panels.GripPanel(_state));
         _panels.Add(new Panels.EnginePanel(_state));
         _panels.Add(new Panels.ShiftCuePanel(_state));
         _panels.Add(new Panels.IntervalPanel(_state));
