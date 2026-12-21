@@ -460,6 +460,10 @@ must land first.
     ~195, and the grey 3rd inherited that slip (109 for ~272). Full-throttle
     readings with more than 15% driven-wheel slip are now ignored. Each
     pull's real maximum is logged as `pull gear=… maxSpeed=… maxRpm=…`.
+  - PR #30 review: powered readings also skip the first 30 packets after
+    any gear change (clutch slip with the RPM still above 80% in a close
+    gear), and `ReachedRpm` no longer waits for the one-second boost wait,
+    so a fast 1st-gear pull into the limiter counts.
   - Original proposal: speed at redline per gear and the RPM drop per
     upshift, from the learned ratios, in the engine or speed panel.
 

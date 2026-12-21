@@ -61,7 +61,7 @@ public class GearingTableTests
         var car = new LearnedCarData();
         Drive(car, gear: 3, rpm: 4000f, speedMs: 20f);
         Drive(car, gear: 4, rpm: 3000f, speedMs: 20f);
-        for (int i = 0; i < GearRatioTracker.MinSamplesPerGear; i++)
+        for (int i = 0; i < GearRatioTracker.PoweredSettlePackets + GearRatioTracker.MinSamplesPerGear; i++)
         {
             // 3rd at full throttle near the top: the rear tires slip 4%, so
             // the road is 4% slower than the wheels.
@@ -120,5 +120,27 @@ public class GearingTableTests
 
         Assert.False(rows[0].Measured);
         Assert.Equal(7000f / 4000f * 36f, rows[0].TopSpeedKmh!.Value, 1);
+    }
+
+    [Fact]
+    public void ClutchSlipRightAfterAShift_IsNotMeasured()
+    {
+        // Upshift into a close gear: the RPM stays above 80% of the max while
+        // the clutch still slips, so the engine turns 10% faster than the road.
+        var car = new LearnedCarData();
+        Drive(car, gear: 3, rpm: 4000f, speedMs: 20f);
+        Drive(car, gear: 4, rpm: 3500f, speedMs: 20f);
+        Drive(car, gear: 3, rpm: 4000f, speedMs: 20f, samples: 1);
+        for (int i = 0; i < GearRatioTracker.MinSamplesPerGear * 2; i++) // within the settle window
+        {
+            float wheel = 7000f / 3500f * 20f / WheelRadiusM;
+            var bytes = new Fh6PacketBuilder()
+                .IsRaceOn(1).EngineMaxRpm(8000f).CurrentEngineRpm(7700f).Gear(4).DrivetrainType(1)
+                .Accel(255).RollingAt(wheel * WheelRadiusM, WheelRadiusM)
+                .Build();
+            car.GearRatios.AddSample(Fh6Packet.Parse(bytes)!);
+        }
+
+        Assert.Null(car.GearRatios.GetPoweredSpeedPerRpm(4));
     }
 }

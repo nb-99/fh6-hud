@@ -60,6 +60,14 @@ public sealed class GearRatioTracker
     /// </summary>
     public const float MaxPoweredSlip = 0.15f;
 
+    /// <summary>
+    /// Packets after any gear change without powered readings (~0.5 s at
+    /// 60 Hz): the clutch still slips, so the engine turns faster than the
+    /// road speed implies. In a closely spaced gear the RPM stays above
+    /// <see cref="PoweredMinRpmFraction"/> through that slip.
+    /// </summary>
+    public const int PoweredSettlePackets = 30;
+
     /// <summary>Minimum driven-wheel rotation speed (~2 m/s on a typical wheel).</summary>
     private const float MinWheelRadPerSec = 5f;
 
@@ -68,6 +76,8 @@ public sealed class GearRatioTracker
     private readonly GearSamples _wheelRadius = new();
     private int _version;
     private int _highestGearSeen;
+    private byte _lastGear;
+    private int _packetsInGear;
 
     /// <summary>Increments whenever an accepted sample (or a reset) changes the learned ratios.</summary>
     public int Version => _version;
@@ -96,6 +106,14 @@ public sealed class GearRatioTracker
         }
 
         AddRadiusSample(packet);
+
+        if (packet.Gear != _lastGear)
+        {
+            _lastGear = packet.Gear;
+            _packetsInGear = 0;
+        }
+
+        _packetsInGear++;
 
         if (!IsLearnableGear(packet.Gear)
             || packet.Clutch != 0 // clutch pedal pressed (0..255, 0 = released)
@@ -172,7 +190,8 @@ public sealed class GearRatioTracker
 
     private void AddPoweredSample(Fh6Packet p)
     {
-        if (p.Accel < PowerCurveTracker.FullThrottleAccel
+        if (_packetsInGear <= PoweredSettlePackets
+            || p.Accel < PowerCurveTracker.FullThrottleAccel
             || !(p.CurrentEngineRpm >= p.EngineMaxRpm * PoweredMinRpmFraction))
         {
             return;

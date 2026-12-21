@@ -224,16 +224,6 @@ public sealed class PowerCurveTracker
             StartRun(packet.TimestampMs);
         }
 
-        if (!_settled)
-        {
-            if (ElapsedMs(_settleAtMs, packet.TimestampMs) < 0)
-            {
-                return; // boost still building
-            }
-
-            _settled = true;
-        }
-
         if (packet.Clutch != 0 || !GearRatioTracker.IsLearnableGear(packet.Gear))
         {
             return; // clutch in, neutral or reverse: no drive, power reading is meaningless
@@ -249,12 +239,25 @@ public sealed class PowerCurveTracker
             _gearSettling = false;
         }
 
+        // Before the boost wait, which only matters for power: a fast 1st
+        // gear can hit the limiter within that second.
+        ReachedRpm = Math.Max(ReachedRpm, packet.CurrentEngineRpm);
+
+        if (!_settled)
+        {
+            if (ElapsedMs(_settleAtMs, packet.TimestampMs) < 0)
+            {
+                return; // boost still building
+            }
+
+            _settled = true;
+        }
+
         if (!(packet.PowerWatts > 0f))
         {
             return;
         }
 
-        ReachedRpm = Math.Max(ReachedRpm, packet.CurrentEngineRpm);
         Record(BucketIndex(packet.CurrentEngineRpm), packet.PowerWatts);
     }
 
