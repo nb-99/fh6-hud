@@ -9,7 +9,6 @@
     "GameProcessNames": [ "ForzaHorizon6" ],
     "Panels": {
         "Tires": { "X": 0.2, "Y": 0.8, "Anchor": "BottomLeft", "Scale": 1.0, "Hidden": false, "AutoHide": false, "IdleHideSeconds": 2.0 },
-        "Grip": { "X": 0.2, "Y": 0.42, "Anchor": "BottomLeft", "Scale": 1.0, "Hidden": false, "AutoHide": false },
         "Engine": { "X": 0.8, "Y": 0.8, "Anchor": "BottomRight", "Scale": 1.0, "Hidden": false, "AutoHide": false },
         "Intervals": { "X": 1.0, "Y": 0.25, "Anchor": "TopRight", "Scale": 1.0, "Hidden": false, "AutoHide": false },
         "Speedo": { "X": 1.0, "Y": 0.42, "Anchor": "TopRight", "Scale": 1.0, "Hidden": false, "AutoHide": false },

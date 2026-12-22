@@ -4,7 +4,6 @@ namespace Fh6Hud;
 public static class PanelKeys
 {
     public const string Tires = "Tires";
-    public const string Grip = "Grip";
     public const string Engine = "Engine";
     public const string Intervals = "Intervals";
     public const string Speedo = "Speedo";

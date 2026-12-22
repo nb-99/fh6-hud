@@ -398,7 +398,10 @@ must land first.
     fields are 0.
 
 - [x] **FEAT-2 — Grip panel** *(M)*
-  - Done in `GripAnalyzer` and `GripPanel`. A third warning, SLIDE, covers a
+  - Done in `GripAnalyzer` and the tire panel. It started as its own panel,
+    but the two took too much of the screen, so each tire card now shows
+    temperature and grip together. The panel is not hidden or faded while
+    the tires are in range, since that would hide the grip too. A third warning, SLIDE, covers a
     tire past the limit that neither spins nor locks; the handbrake counts
     as braking. Warnings hold for 250 ms so short lockups are readable.
   - Per corner: wheelspin (slip ratio > 1 under throttle) and lockup
@@ -406,7 +409,7 @@ must land first.
     `TireCombinedSlip*` (0 = full grip, > 1 = sliding).
 
 - [x] **FEAT-3 — Understeer/oversteer indicator** *(M)*
-  - Done, in the grip panel: a marker for the front/rear slip-angle
+  - Done, in the tire panel: a marker for the front/rear slip-angle
     difference, named only once the leading axle is past its grip limit.
     Front slip while countersteering (steering against the yaw rate) or not
     steering does not count as understeer. The thresholds are first guesses;

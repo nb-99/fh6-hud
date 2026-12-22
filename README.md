@@ -8,14 +8,14 @@ interval timers, engine/power data, and shift cues over the game window.
 
 ## Features
 
-- **Movable panels** — the HUD is split into seven independent panels
-  (tires, grip, engine, shift cue, interval timers, speedometer, status). Drag any panel
+- **Movable panels** — the HUD is split into six independent panels
+  (tires, engine, shift cue, interval timers, speedometer, status). Drag any panel
   anywhere with the left mouse button; its position is saved to
   `config.json` as fractions of the screen, so the layout survives restarts
   and resolution changes. The default layout: tires bottom-left (20% in),
-  grip above them, engine bottom-right (right edge at 80% of screen width),
-  interval timers on the right edge at 25% of screen height, speedometer below
-  them, status bottom-middle.
+  engine bottom-right (right edge at 80% of screen width), interval timers on
+  the right edge at 25% of screen height, speedometer below them, status
+  bottom-middle.
 - **Shift advisor with progressive shift lights** — the HUD learns the car's
   power curve and gear ratios from telemetry while you drive and computes the
   optimal shift points per gear (where the power you'd have after the shift
@@ -43,10 +43,10 @@ interval timers, engine/power data, and shift cues over the game window.
   car after a few full-throttle pulls — no car database. If the car pulls
   flat to the limiter, shifting at redline *is* optimal and the progressive
   cue simply runs its six lights up to the redline before going all-red.
-- **Tire temperature monitor** — live per-corner temps (FL / FR / RL / RR),
-  colored by whether each tire is *cold*, *in its optimal operating range*, or
-  *too hot*, based on the selected tire compound.
-- **Grip** — a bar per tire shows how much of its grip is used; the tick marks
+- **Tires** — live per-corner temps (FL / FR / RL / RR), colored by whether
+  each tire is *cold*, *in its optimal operating range*, or *too hot* for the
+  selected tire compound, with the distance to the range when outside it.
+- **Grip** — in the same panel, a bar per tire shows how much of its grip is used; the tick marks
   the limit. Warnings name what a tire past the limit is doing: *SPIN*
   (wheelspin under throttle), *LOCK* (lockup under brake or handbrake), or
   *SLIDE*. The balance bar below compares front and rear slip angles: the
@@ -122,7 +122,7 @@ dotnet run --project src/Fh6Hud -- --port 45001
 dotnet run --project tools/Fh6Hud.Simulator --port 45001 --scenario launch
 ```
 
-Seven panels appear at their configured positions. Drag each one anywhere with
+Six panels appear at their configured positions. Drag each one anywhere with
 the left mouse button (the position is saved). `Ctrl+Alt+H` toggles
 click-through so clicks pass to the game; right-click any panel or the tray
 icon opens the HUD menu. While there is no live telemetry the content panels hide and the status
@@ -185,7 +185,6 @@ Default panel layout:
 ```json
 "Panels": {
   "Tires":     { "X": 0.20, "Y": 0.80, "Anchor": "BottomLeft" },
-  "Grip":      { "X": 0.20, "Y": 0.42, "Anchor": "BottomLeft" },
   "Engine":    { "X": 0.80, "Y": 0.80, "Anchor": "BottomRight" },
   "Intervals": { "X": 1.00, "Y": 0.25, "Anchor": "TopRight" },
   "Speedo":    { "X": 1.00, "Y": 0.42, "Anchor": "TopRight" },
@@ -227,7 +226,7 @@ src/Fh6Hud/                 WPF overlay app
   PanelWindow.cs            panel base: drag/persist, click-through, menu
   HudMenu.cs                menu shared by the panels and the tray icon
   TrayIcon.cs               notification-area icon (WinForms NotifyIcon)
-  Panels/                   TirePanel, GripPanel, EnginePanel, ShiftCuePanel,
+  Panels/                   TirePanel, EnginePanel, ShiftCuePanel,
                             IntervalPanel, SpeedoPanel, StatusPanel
 tools/Fh6Hud.Simulator/     synthetic telemetry generator (no game needed)
 tests/Fh6Hud.Tests/         unit tests (parser, timers, power curve, gear
