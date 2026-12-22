@@ -28,8 +28,7 @@ must land first.
 | --- | --- |
 | DATA-6 | Verify tire temperature ranges |
 | UI-14 – UI-16 | Settings window, layout mode, themes |
-| FUNC-15 | Configurable timer catalogue |
-| FEAT-1, FEAT-4 | Laps, suspension |
+| FEAT-4 | Suspension |
 | DIST-1 | Better packaging |
 | DOC-1 | README rewrite |
 
@@ -223,7 +222,8 @@ must land first.
     time when data resumes.
   - **Fix approach:** drive elapsed from packet `TimestampMs` (U32 @ 4,
     parsed but unused) instead of a wall clock — gaps then cannot advance
-    the timer by construction.
+    the timer by construction. (Wrong: that clock keeps running in menus. A
+    gap now drops the run, see FUNC-15.)
   - Add timer tests feeding synthetic timestamps (supersedes TEST-2).
 
 - [x] **FUNC-2 — Gate rendering on `IsRaceOn`** *(S, rescoped)*
@@ -373,12 +373,16 @@ must land first.
   - *Depends on:* FUNC-13 (a manual reset is the escape hatch for tunes
     the fingerprint misses).
 
-- [ ] **FUNC-15 — Configurable timer catalogue** *(M, wave 2)*
-  - **Status:** Built, in-game test pending. `TimerCatalogue` turns the
-    `Timers` names from `config.json` into timers: `quarter-mile`, or two
-    speeds in km/h or mph; a falling pair is a braking run. Unknown names show
-    in the status panel. The quarter mile sums up distance from speed instead
-    of using `DistanceTraveled`, whose behavior in free roam is not verified.
+- [x] **FUNC-15 — Configurable timer catalogue** *(M, wave 2, done in PR #33)*
+  - Done. `TimerCatalogue` turns the `Timers` names from `config.json` into
+    timers: `quarter-mile`, or two speeds in km/h or mph; a falling pair is a
+    braking run. Unknown names show in the status panel. The quarter mile and
+    the braking distance sum up speed instead of using `DistanceTraveled`.
+  - `[BUG]` First in-game test: a race that ended at speed, followed by a
+    loading screen, counted as 100-0 in 0.05 s and became the best. The log
+    also showed that `TimestampMs` keeps running in menus and rewinds, so the
+    FUNC-1 assumption was wrong and a pause did inflate the speed timers. A
+    gap of more than a second now drops the run in every timer.
   - More timer types without cluttering the panel: 0–100, 100–200,
     200–300 km/h (current), 0–60 mph, 100–0 km/h braking (time and
     distance), quarter mile (402 m from `DistanceTraveled`), and
@@ -401,13 +405,18 @@ must land first.
 
 ## New panels and features (wave 2)
 
-- [ ] **FEAT-1 — Laps panel** *(M)*
-  - **Status:** Built, in-game test pending. `LapTracker` records time over lap
-    distance every 5 m and compares with the best lap recorded in this race.
-    To verify in `hud.log` (`--debug`, `lap ...` lines): lap numbers start at
-    0, `RacePosition` is 0 in free roam, all lap fields change in the same
-    packet, how far behind the line the grid counts (it shifts the delta
-    against lap 1), and what a rewind does to the clock and distance.
+- [x] **FEAT-1 — Laps panel** *(M, done in PR #33)*
+  - Done. `LapTracker` records time over lap distance every 5 m and compares
+    with the best lap recorded in this race. In the first in-game test
+    (4 laps, 2 rewinds) the delta near each finish matched the real lap time
+    difference within about 0.05 s.
+  - Seen in `hud.log`: laps count from 0; `RacePosition` and the lap times are
+    0 in free roam, but `CurrentRaceTime` and `DistanceTraveled` are not; all
+    lap fields change in the same packet; the grid has a negative distance
+    and 0 is the line; a rewind moves the clocks and the distance back.
+  - `[BUG]` After a rolling start the lap clock restarts at the line with the
+    same lap number, which gave a wrong delta in the first meters of lap 2.
+    That restart now begins the lap.
   - Current, last, and best lap from `CurrentLap`, `LastLap`, `BestLap`,
     plus `LapNumber` and `RacePosition`. Live delta to the best lap:
     `DistanceTraveled` is total distance, so save its value when
@@ -616,8 +625,8 @@ Wave 2 (2026-12-20), proposed order:
 2. **Quick wins:** FUNC-13, UI-11, UI-13, FEAT-5 are done; UI-12 and
    FEAT-6 are done in PR #30.
 3. **New panels:** FEAT-2 + FEAT-3 (grip, under/oversteer) are done in
-   PR #31; FEAT-1 (laps) and FEAT-4 (suspension) are open.
-4. **Configuration:** FUNC-15, UI-14, UI-15, UI-16 (UI-14 first: the
+   PR #31, FEAT-1 (laps) in PR #33; FEAT-4 (suspension) is open.
+4. **Configuration:** FUNC-15 is done in PR #33; UI-14, UI-15, UI-16 (UI-14 first: the
    others need a settings home). Revisit ARCH-2 here, since the UI grows.
 5. **Release polish:** DIST-1, DOC-1, DATA-6.
 6. **Deferred:** FUNC-14, DATA-7, FEAT-7 – FEAT-11. **Declined:** FUNC-16,

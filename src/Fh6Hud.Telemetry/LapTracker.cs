@@ -57,7 +57,14 @@ public sealed class LapTracker
             Reset();
         }
 
-        if (_previous is not { } previous || packet.LapNumber != previous.LapNumber)
+        // After a rolling start the lap clock restarts at the line, with the
+        // same lap number. The clock also falls in a rewind, but then the car
+        // moves back too.
+        if (_previous is not { } previous
+            || packet.LapNumber != previous.LapNumber
+            || (packet.CurrentLap <= MaxLapStartSeconds
+                && packet.CurrentLap < previous.CurrentLap
+                && packet.DistanceTraveled >= previous.DistanceTraveled))
         {
             StartLap(packet);
         }

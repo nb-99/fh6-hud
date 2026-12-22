@@ -66,7 +66,7 @@ public class SpeedIntervalTimerTests
     }
 
     [Fact]
-    public void TelemetryGap_DoesNotInflateElapsed()
+    public void TelemetryGap_DropsTheRun()
     {
         var timer = new SpeedIntervalTimer(3f, 100f);
         timer.Update(0f, 0u);
@@ -74,12 +74,13 @@ public class SpeedIntervalTimerTests
         timer.Update(50f, 100u);
         Assert.Equal(TimeSpan.FromMilliseconds(100), timer.Elapsed);
 
-        // A pause/menu freezes the game clock: the resumed packet carries the
-        // same timestamp, so elapsed must hold at 100 ms instead of counting
-        // the wall-clock gap (the pre-fix Stopwatch behavior).
-        timer.Update(80f, 100u);
-        Assert.Equal(TimeSpan.FromMilliseconds(100), timer.Elapsed);
-        Assert.Equal(SpeedIntervalTimer.State.Running, timer.CurrentState);
+        // The game clock keeps running in a menu or rewind (hud.log,
+        // 2026-12-22), so the time would include the pause.
+        timer.Update(80f, 4_300u);
+        Assert.Equal(SpeedIntervalTimer.State.Waiting, timer.CurrentState);
+
+        timer.Update(120f, 4_400u);
+        Assert.False(timer.HasBest);
     }
 
     [Fact]

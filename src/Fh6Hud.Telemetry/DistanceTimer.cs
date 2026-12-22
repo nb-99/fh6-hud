@@ -26,6 +26,12 @@ public sealed class DistanceTimer : IntervalTimer
 
     public override void Update(Fh6Packet packet)
     {
+        if (_previous is { } last && IsInterrupted(last.TimestampMs, packet.TimestampMs))
+        {
+            Interrupt();
+            _armed = false;
+        }
+
         if (packet.SpeedKmh < StoppedKmh)
         {
             Reset();
@@ -39,17 +45,11 @@ public sealed class DistanceTimer : IntervalTimer
         }
         else if (CurrentState == State.Running && _previous is { } previous)
         {
-            if (TryAddDistance(previous, packet))
+            AddDistance(previous, packet);
+            Elapsed = ElapsedSince(_startTimestampMs, packet.TimestampMs);
+            if (DistanceM >= _targetM)
             {
-                Elapsed = ElapsedSince(_startTimestampMs, packet.TimestampMs);
-                if (DistanceM >= _targetM)
-                {
-                    Complete();
-                }
-            }
-            else
-            {
-                Reset();
+                Complete();
             }
         }
 

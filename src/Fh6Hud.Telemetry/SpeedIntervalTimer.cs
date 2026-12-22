@@ -9,9 +9,8 @@ namespace Fh6Hud.Telemetry;
 /// across completed runs is retained.
 /// </summary>
 /// <remarks>
-/// Elapsed time is derived from the packet <c>TimestampMs</c> field rather than
-/// a wall clock, so telemetry gaps (pauses, menus) cannot advance a running
-/// timer — a run simply holds until packets resume.
+/// Elapsed time comes from the packet <c>TimestampMs</c> field. That clock keeps
+/// running in menus and rewinds (seen in game), so a telemetry gap drops the run.
 /// </remarks>
 public sealed class SpeedIntervalTimer : IntervalTimer
 {
@@ -20,6 +19,7 @@ public sealed class SpeedIntervalTimer : IntervalTimer
     private readonly float _targetKmh;
     private float _previousSpeed = float.NaN;
     private uint _startTimestampMs;
+    private uint _previousTimestampMs;
 
     public SpeedIntervalTimer(float startKmh, float targetKmh, float hysteresisKmh = 2f, string? label = null)
         : base(label ?? $"{(int)startKmh}-{(int)targetKmh}")
@@ -38,6 +38,12 @@ public sealed class SpeedIntervalTimer : IntervalTimer
     /// <param name="timestampMs">The packet's <c>TimestampMs</c> value.</param>
     public void Update(float speedKmh, uint timestampMs)
     {
+        if (!float.IsNaN(_previousSpeed) && IsInterrupted(_previousTimestampMs, timestampMs))
+        {
+            Interrupt();
+            _previousSpeed = float.NaN;
+        }
+
         switch (CurrentState)
         {
             case State.Waiting:
@@ -73,6 +79,7 @@ public sealed class SpeedIntervalTimer : IntervalTimer
         }
 
         _previousSpeed = speedKmh;
+        _previousTimestampMs = timestampMs;
     }
 
     private bool CrossedUpward(float current, float threshold)

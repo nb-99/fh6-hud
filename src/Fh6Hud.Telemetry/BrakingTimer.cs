@@ -26,7 +26,11 @@ public sealed class BrakingTimer : IntervalTimer
     {
         if (_previous is { } previous)
         {
-            if (CurrentState == State.Running)
+            if (IsInterrupted(previous.TimestampMs, packet.TimestampMs))
+            {
+                Interrupt();
+            }
+            else if (CurrentState == State.Running)
             {
                 Advance(previous, packet);
             }
@@ -43,12 +47,7 @@ public sealed class BrakingTimer : IntervalTimer
 
     private void Advance(Fh6Packet previous, Fh6Packet packet)
     {
-        if (!TryAddDistance(previous, packet))
-        {
-            Reset();
-            return;
-        }
-
+        AddDistance(previous, packet);
         Elapsed = ElapsedSince(_startTimestampMs, packet.TimestampMs);
         if (packet.SpeedKmh <= _targetKmh)
         {

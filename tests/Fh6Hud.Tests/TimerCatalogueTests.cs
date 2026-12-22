@@ -32,7 +32,11 @@ public class TimerCatalogueTests
         var timer = TimerCatalogue.Create("0-60mph")!;
         timer.Update(Packet(0, 0f));
         timer.Update(Packet(100, 10f));
-        timer.Update(Packet(3000, 96f));
+        for (uint ms = 1000; ms <= 3000; ms += 1000)
+        {
+            timer.Update(Packet(ms, 32f * ms / 1000f));
+        }
+
         Assert.Equal(IntervalTimer.State.Running, timer.CurrentState);
 
         timer.Update(Packet(3100, 97f));
@@ -70,6 +74,19 @@ public class TimerCatalogueTests
 
         timer.Update(Packet(80, 95f));
         Assert.Equal(IntervalTimer.State.Waiting, timer.CurrentState);
+        Assert.False(timer.HasBest);
+    }
+
+    [Fact]
+    public void Braking_DoesNotStartAcrossALoadingScreen()
+    {
+        // Seen in game: a race ended at speed, and the car stood still after
+        // the loading screen. That counted as 100-0 in 0.05 s.
+        var timer = TimerCatalogue.Create("100-0")!;
+        timer.Update(Packet(0, 180f, brake: 255));
+        timer.Update(Packet(21_000, 20f, brake: 255));
+        timer.Update(Packet(21_047, 0f, brake: 255));
+
         Assert.False(timer.HasBest);
     }
 

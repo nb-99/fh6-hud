@@ -222,12 +222,13 @@ public sealed class HudState : IDisposable
             return;
         }
 
-        bool changed = packet.LapNumber != last.LapNumber
-            || packet.RacePosition != last.RacePosition
-            || packet.CurrentLap < last.CurrentLap
-            || packet.DistanceTraveled < last.DistanceTraveled
-            || LapTracker.IsInRace(packet) != LapTracker.IsInRace(last);
-        bool due = LapTracker.IsInRace(packet)
+        bool racing = LapTracker.IsInRace(packet);
+        bool changed = racing != LapTracker.IsInRace(last)
+            || (racing && (packet.LapNumber != last.LapNumber
+                || packet.RacePosition != last.RacePosition
+                || packet.CurrentLap < last.CurrentLap
+                || packet.DistanceTraveled < last.DistanceTraveled));
+        bool due = racing
             && unchecked(packet.TimestampMs - _lastLapLogMs) >= LapLogIntervalMs;
         if (!changed && !due)
         {

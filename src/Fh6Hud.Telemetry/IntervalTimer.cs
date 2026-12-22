@@ -14,8 +14,9 @@ public abstract class IntervalTimer
     }
 
     /// <summary>
-    /// A larger step between two packets means packets are missing (a menu, a
-    /// rewind), so distance can no longer be summed up from speed.
+    /// A larger step between two packets means a menu, a loading screen or a
+    /// rewind. The game clock keeps running meanwhile and the car may be
+    /// somewhere else, so no run can span it.
     /// </summary>
     private const uint MaxPacketGapMs = 1000;
 
@@ -84,19 +85,23 @@ public abstract class IntervalTimer
     protected static TimeSpan ElapsedSince(uint startMs, uint nowMs) =>
         TimeSpan.FromMilliseconds(unchecked(nowMs - startMs));
 
-    /// <summary>
-    /// Adds the distance between two packets to the run. Returns false when
-    /// packets are missing in between, in which case the run is not valid.
-    /// </summary>
-    protected bool TryAddDistance(Fh6Packet previous, Fh6Packet packet)
+    /// <summary>True when driving was interrupted between two packets.</summary>
+    protected static bool IsInterrupted(uint previousMs, uint nowMs) =>
+        unchecked(nowMs - previousMs) > MaxPacketGapMs;
+
+    /// <summary>Adds the distance between two packets to the run.</summary>
+    protected void AddDistance(Fh6Packet previous, Fh6Packet packet)
     {
         uint stepMs = unchecked(packet.TimestampMs - previous.TimestampMs);
-        if (stepMs > MaxPacketGapMs)
-        {
-            return false;
-        }
-
         DistanceM += (previous.SpeedMs + packet.SpeedMs) / 2f * (stepMs / 1000f);
-        return true;
+    }
+
+    /// <summary>Drops a run in progress; a finished result stays on screen.</summary>
+    protected void Interrupt()
+    {
+        if (CurrentState == State.Running)
+        {
+            Reset();
+        }
     }
 }

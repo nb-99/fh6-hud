@@ -29,6 +29,20 @@ public class LapTrackerTests
     }
 
     [Fact]
+    public void RollingStart_LapBeginsAtTheLine()
+    {
+        // As in FH6: the grid is before the line at a negative distance, and
+        // the lap clock restarts at the line without a new lap number.
+        _distance = -100f;
+        DriveLap(0, speed: 25f, untilM: 100f);
+        DriveLap(0, speed: 50f);
+        DriveLap(1, speed: 50f, untilM: 2f);
+
+        Assert.Equal(0f, _tracker.DeltaSeconds!.Value, 0.05f);
+        Assert.Equal(LapLength, _tracker.ReferenceLengthM, 2f);
+    }
+
+    [Fact]
     public void OnlyAFasterLapBecomesTheReference()
     {
         DriveLap(0, speed: 50f);
