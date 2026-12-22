@@ -71,7 +71,7 @@ public static class Program
                 case "--seconds" when i + 1 < args.Length: seconds = double.Parse(args[++i], CultureInfo.InvariantCulture); break;
                 case "--scenario" when i + 1 < args.Length: scenario = args[++i]; break;
                 case "--help":
-                    Console.WriteLine("Usage: Fh6Hud.Simulator [--port 45000] [--rate 60] [--seconds 30] [--scenario cruise|launch|grip]");
+                    Console.WriteLine("Usage: Fh6Hud.Simulator [--port 45000] [--rate 60] [--seconds 30] [--scenario cruise|launch|grip|race]");
                     return 0;
             }
         }
@@ -134,6 +134,11 @@ public static class Program
                 fl = fr = rl = rr = 80f;
                 break;
 
+            case "race":
+                speed = RaceSpeed(t % RaceCycleSeconds);
+                fl = fr = rl = rr = 85f;
+                break;
+
             case "launch":
             default:
                 double cycle = t % 10.0;
@@ -168,7 +173,63 @@ public static class Program
             .Accel(255)
             .Gear((byte)gear);
 
-        return (string.Equals(scenario, "grip", StringComparison.Ordinal) ? ApplyGripPhase(builder, t) : builder).Build();
+        return (scenario switch
+        {
+            "grip" => ApplyGripPhase(builder, t),
+            "race" => ApplyRace(builder, t % RaceCycleSeconds),
+            // The launch scenario ends each pull by braking to a stop.
+            "launch" when t % 10.0 >= 8.5 => builder.Accel(0).Brake(255),
+            _ => builder,
+        }).Build();
+    }
+
+    // Three laps of about 12 s with changing speed (lap 2 is slower, lap 3
+    // faster than lap 1), then free roam for the rest of the cycle.
+    private const double RaceLapSeconds = 12;
+    private const double RaceCycleSeconds = 45;
+    private const double RaceOmega = 2 * Math.PI / RaceLapSeconds;
+    private static readonly double[] RaceLapPace = { 1.0, 0.95, 1.08 };
+
+    private static double RaceLapLength(double lapTime) =>
+        35 * lapTime + 5 / RaceOmega * (1 - Math.Cos(lapTime * RaceOmega));
+
+    private static (int Lap, double LapTime) RaceLap(double t)
+    {
+        int lap = 0;
+        while (lap < RaceLapPace.Length && t >= RaceLapSeconds / RaceLapPace[lap])
+        {
+            t -= RaceLapSeconds / RaceLapPace[lap];
+            lap++;
+        }
+
+        return (lap, t);
+    }
+
+    private static float RaceSpeed(double t)
+    {
+        var (lap, lapTime) = RaceLap(t);
+        if (lap >= RaceLapPace.Length)
+        {
+            return 20f;
+        }
+
+        double pace = RaceLapPace[lap];
+        return (float)(pace * (35 + 5 * Math.Sin(lapTime * pace * RaceOmega)));
+    }
+
+    private static Fh6PacketBuilder ApplyRace(Fh6PacketBuilder builder, double t)
+    {
+        var (lap, lapTime) = RaceLap(t);
+        if (lap >= RaceLapPace.Length)
+        {
+            return builder;
+        }
+
+        float LapSeconds(int index) => (float)(RaceLapSeconds / RaceLapPace[index]);
+        float last = lap == 0 ? 0f : LapSeconds(lap - 1);
+        float best = lap == 0 ? 0f : Enumerable.Range(0, lap).Min(LapSeconds);
+        double distance = lap * RaceLapLength(RaceLapSeconds) + RaceLapLength(lapTime * RaceLapPace[lap]);
+        return builder.Race((ushort)lap, (float)lapTime, last, best, (float)t, (float)distance, position: 3);
     }
 
     /// <summary>

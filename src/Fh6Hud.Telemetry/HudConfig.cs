@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Fh6Hud.Telemetry;
 
 namespace Fh6Hud;
 
@@ -57,6 +58,14 @@ public sealed class HudConfig
         Justification = "Returned as the concrete List so the serializer and callers agree on one type.")]
     public static List<string> CreateDefaultGameProcessNames() => new() { "ForzaHorizon6" };
 
+    /// <summary>
+    /// Timers shown in the interval panel, top to bottom; see
+    /// <see cref="TimerCatalogue"/> for the names.
+    /// </summary>
+    [SuppressMessage("Meziantou.Analyzer", "MA0016",
+        Justification = "List is the JSON-serialized config surface; the concrete type keeps STJ behavior explicit.")]
+    public List<string> Timers { get; set; } = [.. TimerCatalogue.Defaults];
+
     [SuppressMessage("Meziantou.Analyzer", "MA0016",
         Justification = "Dictionary is the JSON-serialized config surface; callers use the indexer and key set from PanelKeys, and the concrete type keeps STJ behavior explicit.")]
     public Dictionary<string, PanelPlacement> Panels { get; set; } = CreateDefaultPanels();
@@ -78,6 +87,8 @@ public sealed class HudConfig
         [PanelKeys.Status] = new() { X = 0.50, Y = 0.92, Anchor = PanelAnchor.BottomCenter },
         // Live shift cue centered in the driver's field of view.
         [PanelKeys.ShiftCue] = new() { X = 0.50, Y = 0.50, Anchor = PanelAnchor.Center },
+        // Lap times on the left edge, above the tires.
+        [PanelKeys.Laps] = new() { X = 0.00, Y = 0.30, Anchor = PanelAnchor.TopLeft },
     };
 
     [JsonIgnore]
@@ -118,6 +129,7 @@ public sealed class HudConfig
             }
 
             config.GameProcessNames ??= CreateDefaultGameProcessNames();
+            config.Timers ??= [.. TimerCatalogue.Defaults];
             config.SourcePath = path;
             return config;
         }

@@ -149,6 +149,14 @@ public sealed class PanelWindowDragTests
             Assert.Equal("OVERSTEER", result.Grip.BalanceText);
             Assert.True(result.Grip.MarkerShift < 0, "Oversteer must move the marker toward OVER (left).");
 
+            // Timer catalogue (FUNC-15) and laps panel (FEAT-1).
+            Assert.Equal(2, result.LapsAndTimers.TimerRows);
+            Assert.Equal(["warp-9"], result.LapsAndTimers.UnknownTimers);
+            Assert.Equal(Visibility.Visible, result.LapsAndTimers.FreeRoamEditing);
+            Assert.Equal(Visibility.Collapsed, result.LapsAndTimers.FreeRoamClickThrough);
+            Assert.Equal(Visibility.Visible, result.LapsAndTimers.InRace);
+            Assert.Equal("LAP 2", result.LapsAndTimers.LapText);
+
             var presentation = result.Presentation;
             Assert.Equal(Visibility.Visible, presentation.ShownAtStart);
             Assert.Equal(Visibility.Collapsed, presentation.ManualHidden);
@@ -314,6 +322,7 @@ public sealed class PanelWindowDragTests
                 RenderEngineShiftHint(),
                 RenderLearningIndicator(),
                 RenderGrip(),
+                RenderLapsAndTimers(configPath),
                 presentation);
         }
         finally
@@ -806,6 +815,47 @@ public sealed class PanelWindowDragTests
         return result;
     }
 
+    private static LapsAndTimersResult RenderLapsAndTimers(string configPath)
+    {
+        string path = Path.Combine(Path.GetDirectoryName(configPath)!, "timers.json");
+        var config = HudConfig.Load(path);
+        config.Timers = ["100-0", "warp-9", "quarter-mile"];
+        config.Save(path);
+
+        var state = new HudState();
+        state.Initialize(portOverride: 0, configPath: path);
+        EnsureClickThroughOff();
+        var timers = new IntervalPanel(state);
+        var laps = new LapPanel(state);
+        laps.Show();
+
+        SetLiveState(state, CreatePacket(gear: 3, rpm: 4000f, accel: 0));
+        laps.RenderTick();
+        Visibility freeRoamEditing = laps.Visibility;
+
+        PanelWindow.ToggleClickThroughAll();
+        laps.RenderTick();
+        Visibility freeRoamClickThrough = laps.Visibility;
+
+        SetLiveState(state, Fh6Packet.Parse(new Fh6PacketBuilder()
+            .IsRaceOn(1)
+            .Race(lapNumber: 1, currentLap: 5f, lastLap: 80f, bestLap: 80f, raceTime: 85f, distance: 3000f, position: 2)
+            .Build())!);
+        laps.RenderTick();
+        var result = new LapsAndTimersResult(
+            ((Grid)timers.FindName("Rows")!).RowDefinitions.Count,
+            state.UnknownTimers,
+            freeRoamEditing,
+            freeRoamClickThrough,
+            laps.Visibility,
+            ((TextBlock)laps.FindName("LapText")!).Text);
+        EnsureClickThroughOff();
+        timers.Close();
+        laps.Close();
+        state.Dispose();
+        return result;
+    }
+
     private static void EnsureClickThroughOff()
     {
         if (PanelWindow.ClickThrough)
@@ -1090,7 +1140,16 @@ public sealed class PanelWindowDragTests
         EngineShiftHintResult EngineShiftHint,
         LearningIndicatorResult LearningIndicator,
         GripResult Grip,
+        LapsAndTimersResult LapsAndTimers,
         PresentationResult Presentation);
+
+    private readonly record struct LapsAndTimersResult(
+        int TimerRows,
+        IReadOnlyList<string> UnknownTimers,
+        Visibility FreeRoamEditing,
+        Visibility FreeRoamClickThrough,
+        Visibility InRace,
+        string LapText);
 
     [StructLayout(LayoutKind.Auto)]
     private readonly record struct GripResult(

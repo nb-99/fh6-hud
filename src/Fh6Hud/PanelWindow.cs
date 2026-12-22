@@ -98,6 +98,12 @@ public abstract class PanelWindow : Window
     /// <summary>False disables the edge-drag resize grip for this panel.</summary>
     protected virtual bool CanResize => true;
 
+    /// <summary>
+    /// False while the panel has nothing to show (e.g. lap times outside a
+    /// race); it then hides like a panel hidden by the user.
+    /// </summary>
+    protected virtual bool HasContent(Fh6Packet packet) => true;
+
     /// <summary>True for panels whose data can drive idle auto-hide.</summary>
     protected virtual bool SupportsAutoHide => false;
 
@@ -367,7 +373,8 @@ public abstract class PanelWindow : Window
 
     /// <summary>
     /// Decides whether the panel is hidden this frame: another app in front of
-    /// the game (UI-13), a manual hide, or auto-hide after its own data went stale. Runs every frame
+    /// the game (UI-13), a manual hide, auto-hide after its own data went stale,
+    /// or nothing to show. Runs every frame
     /// (even while hidden) so the activity tracker keeps watching for the data
     /// to change again.
     /// </summary>
@@ -386,11 +393,12 @@ public abstract class PanelWindow : Window
             && SupportsAutoHide
             && placement.AutoHide
             && _activity?.IsStale(NowSeconds, placement.EffectiveIdleHideSeconds(State.Config.IdleHideSeconds)) == true;
-        bool hidden = focusHidden || userHidden || idleHidden;
+        bool empty = live && !HasContent(State.Latest!);
+        bool hidden = focusHidden || userHidden || idleHidden || empty;
         if (hidden != _hiddenLastFrame)
         {
             _hiddenLastFrame = hidden;
-            HudLog.Debug($"panel={PanelKey} hidden={hidden} reason={(focusHidden ? "unfocused" : userHidden ? "user" : idleHidden ? "idle" : "none")}");
+            HudLog.Debug($"panel={PanelKey} hidden={hidden} reason={(focusHidden ? "unfocused" : userHidden ? "user" : idleHidden ? "idle" : empty ? "empty" : "none")}");
         }
 
         return hidden;

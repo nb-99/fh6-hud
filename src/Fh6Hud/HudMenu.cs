@@ -19,6 +19,7 @@ public static class HudMenu
         (PanelKeys.ShiftCue, "Shift cue"),
         (PanelKeys.Intervals, "Intervals"),
         (PanelKeys.Speedo, "Speedometer"),
+        (PanelKeys.Laps, "Laps"),
     ];
 
     public static IReadOnlyList<HudMenuItem> Build(HudState state)

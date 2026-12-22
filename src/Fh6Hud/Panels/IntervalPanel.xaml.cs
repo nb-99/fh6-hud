@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Fh6Hud.Telemetry;
@@ -5,14 +6,16 @@ using Fh6Hud.Telemetry;
 namespace Fh6Hud.Panels;
 
 /// <summary>
-/// 0-100 / 100-200 / 200-300 km/h interval timers with best times. The color
-/// of a time says whether it is waiting, running or done.
+/// The configured timers (FUNC-15), one row each: name, time, braking
+/// distance, best. The color of a time says whether it is waiting, running or
+/// done.
 /// </summary>
 public partial class IntervalPanel : PanelWindow
 {
     private readonly SolidColorBrush _readyBrush;
     private readonly SolidColorBrush _timingBrush;
     private readonly SolidColorBrush _doneBrush;
+    private readonly List<Row> _rows = [];
 
     public IntervalPanel(HudState state)
         : base(state, PanelKeys.Intervals)
@@ -22,6 +25,10 @@ public partial class IntervalPanel : PanelWindow
         _readyBrush = (SolidColorBrush)FindResource("ReadyBrush");
         _timingBrush = (SolidColorBrush)FindResource("TimingBrush");
         _doneBrush = (SolidColorBrush)FindResource("DoneBrush");
+        foreach (var timer in state.Timers)
+        {
+            AddRow(timer);
+        }
     }
 
     protected override bool SupportsAutoHide => true;
@@ -31,32 +38,74 @@ public partial class IntervalPanel : PanelWindow
     protected override PanelActivityTracker.Sample ReadActivity(Fh6Packet packet) =>
         new(packet.SpeedKmh);
 
+    protected override bool HasContent(Fh6Packet packet) => _rows.Count > 0;
+
     protected override void Render(Fh6Packet packet)
     {
-        UpdateIntervalRow(State.Timer0To100, T0_100_Time, T0_100_Best);
-        UpdateIntervalRow(State.Timer100To200, T100_200_Time, T100_200_Best);
-        UpdateIntervalRow(State.Timer200To300, T200_300_Time, T200_300_Best);
-    }
-
-    private void UpdateIntervalRow(SpeedIntervalTimer timer, TextBlock timeBlock, TextBlock bestBlock)
-    {
-        SetText(bestBlock, timer.HasBest ? $"BEST {timer.BestElapsed.TotalSeconds:F2}" : "");
-        switch (timer.CurrentState)
+        foreach (var row in _rows)
         {
-            case SpeedIntervalTimer.State.Waiting:
-                SetText(timeBlock, "--.--");
-                timeBlock.Foreground = _readyBrush;
-                break;
-
-            case SpeedIntervalTimer.State.Running:
-                SetText(timeBlock, $"{timer.Elapsed.TotalSeconds:F2}");
-                timeBlock.Foreground = _timingBrush;
-                break;
-
-            case SpeedIntervalTimer.State.Done:
-                SetText(timeBlock, $"{timer.Elapsed.TotalSeconds:F2}");
-                timeBlock.Foreground = _doneBrush;
-                break;
+            Update(row);
         }
     }
+
+    private void AddRow(IntervalTimer timer)
+    {
+        var name = AddCell(0, 12, "AccentBrush", HorizontalAlignment.Left);
+        name.Text = timer.Label;
+        var time = AddCell(1, 20, "ReadyBrush", HorizontalAlignment.Right);
+        time.FontFamily = (FontFamily)FindResource("DigitFont");
+        var distance = AddCell(2, 11, "SecondaryBrush", HorizontalAlignment.Right);
+        if (timer.ShowsDistance)
+        {
+            // Room for "188 m", so the panel does not resize during a run.
+            distance.MinWidth = 32;
+            distance.Margin = new Thickness(8, 0, 0, 0);
+        }
+
+        var best = AddCell(3, 11, "SecondaryBrush", HorizontalAlignment.Right);
+        best.Margin = new Thickness(8, 0, 0, 0);
+        _rows.Add(new Row(timer, time, distance, best));
+        Rows.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+    }
+
+    private TextBlock AddCell(int column, double fontSize, string brush, HorizontalAlignment alignment)
+    {
+        var cell = new TextBlock
+        {
+            FontSize = fontSize,
+            FontWeight = FontWeights.Bold,
+            Foreground = (Brush)FindResource(brush),
+            HorizontalAlignment = alignment,
+            TextAlignment = TextAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        Grid.SetRow(cell, _rows.Count);
+        Grid.SetColumn(cell, column);
+        Rows.Children.Add(cell);
+        return cell;
+    }
+
+    private void Update(Row row)
+    {
+        var timer = row.Timer;
+        bool waiting = timer.CurrentState == IntervalTimer.State.Waiting;
+        SetText(row.Time, waiting ? "--.--" : $"{timer.Elapsed.TotalSeconds:F2}");
+        row.Time.Foreground = timer.CurrentState switch
+        {
+            IntervalTimer.State.Running => _timingBrush,
+            IntervalTimer.State.Done => _doneBrush,
+            _ => _readyBrush,
+        };
+
+        string best = timer.HasBest ? $"BEST {timer.BestElapsed.TotalSeconds:F2}" : "";
+        if (timer.ShowsDistance)
+        {
+            SetText(row.Distance, waiting ? "" : $"{timer.DistanceM:F0} m");
+            best = timer.HasBest ? $"{best} / {timer.BestDistanceM:F0} m" : "";
+        }
+
+        SetText(row.Best, best);
+    }
+
+    private sealed record Row(IntervalTimer Timer, TextBlock Time, TextBlock Distance, TextBlock Best);
 }
