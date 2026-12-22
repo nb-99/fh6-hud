@@ -30,7 +30,6 @@ must land first.
 | UI-14 – UI-16 | Settings window, layout mode, themes |
 | FEAT-4 | Suspension |
 | DIST-1 | Update check, first-run connection check |
-| DOC-1 | README rewrite |
 
 ---
 
@@ -550,15 +549,15 @@ must land first.
 ## Distribution and docs
 
 - [ ] **DIST-1 — Better packaging** *(M, wave 2)*
-  - Done: `release.yml` publishes a self-contained single-file build to
-    GitHub Releases (started by hand with a version number).
+  - Done: `release.yml` publishes one self-contained `Fh6Hud.exe` to GitHub
+    Releases (started by hand with a version number). Settings and log live in
+    `%APPDATA%\Fh6Hud`.
   - Open: an update check against the latest release, and an optional
     first-run check of the connection (port, firewall, Data Out settings).
 
-- [ ] **DOC-1 — Rewrite the README** *(S, from TODO.md)*
-  - The README is kept current with each feature, but it is long. Make it shorter and more visual (screenshots
-    or GIFs), and move reference detail (config keys, troubleshooting) to
-    `docs/`.
+- [x] **DOC-1 — Rewrite the README** *(S, from TODO.md)*
+  - Short quick start with panel screenshots; panel details, configuration,
+    troubleshooting and development moved to `docs/`.
 
 - [x] **TOOL-1 — Makefile** *(S, from TODO.md, done in `2ca5fbf`)*
   - `make build`, `make run`, `make dev` (debug build with `--debug`), and
@@ -645,7 +644,7 @@ Wave 2 (2026-12-20), proposed order:
 4. **Configuration:** FUNC-15 is done in PR #33; UI-14, UI-15, UI-16 are
    open (UI-14 first: the others need a settings home). Revisit ARCH-2 here,
    since the UI grows.
-5. **Release polish:** DIST-1, DOC-1, DATA-6.
+5. **Release polish:** DOC-1 is done; DIST-1 and DATA-6 are open.
 6. **Deferred:** FUNC-14, DATA-7, FEAT-7 – FEAT-11, FEAT-13.
    **Declined:** FUNC-16,
    FEAT-12.

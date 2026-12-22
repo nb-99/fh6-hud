@@ -24,6 +24,17 @@ public class HudConfigTests : IDisposable
     private string PathFor(string name) => Path.Combine(_dir, name);
 
     [Fact]
+    public void ResolveDataDirectory_UsesAppDataUnlessAConfigIsBesideTheExe()
+    {
+        string appData = PathFor("appdata");
+
+        Assert.Equal(Path.Combine(appData, "Fh6Hud"), HudConfig.ResolveDataDirectory(_dir, appData));
+
+        File.WriteAllText(PathFor(HudConfig.FileName), "{}");
+        Assert.Equal(_dir, HudConfig.ResolveDataDirectory(_dir, appData));
+    }
+
+    [Fact]
     public void Load_MissingFile_ReturnsDefaultsAndSetsSourcePath()
     {
         var path = PathFor("missing.json");
@@ -64,6 +75,7 @@ public class HudConfigTests : IDisposable
     public void Load_ValidConfig_RoundTrips()
     {
         var path = PathFor("valid.json");
+        // TireOptMinC/MaxC are retired keys that existing files still contain.
         File.WriteAllText(path, """{"Port": 12345, "DebugLog": true, "TireCompound": "Slick", "TireOptMinC": 90.0, "TireOptMaxC": 110.0}""");
 
         var config = HudConfig.Load(path);
@@ -72,8 +84,6 @@ public class HudConfigTests : IDisposable
         Assert.Equal(12345, config.Port);
         Assert.True(config.DebugLog);
         Assert.Equal("Slick", config.TireCompound);
-        Assert.Equal(90f, config.TireOptMinC);
-        Assert.Equal(110f, config.TireOptMaxC);
     }
 
     [Fact]
@@ -84,8 +94,6 @@ public class HudConfigTests : IDisposable
         config.Port = 54321;
         config.DebugLog = true;
         config.TireCompound = "Snow";
-        config.TireOptMinC = 62f;
-        config.TireOptMaxC = 85f;
 
         config.Save(path);
 
@@ -94,8 +102,6 @@ public class HudConfigTests : IDisposable
         Assert.Equal(54321, reloaded.Port);
         Assert.True(reloaded.DebugLog);
         Assert.Equal("Snow", reloaded.TireCompound);
-        Assert.Equal(62f, reloaded.TireOptMinC);
-        Assert.Equal(85f, reloaded.TireOptMaxC);
     }
 
     [Fact]

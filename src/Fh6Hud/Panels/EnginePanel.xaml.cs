@@ -453,12 +453,11 @@ public partial class EnginePanel : PanelWindow
                 Opacity = 0.15,
             });
 
-            // Label sits just above its line, or just below it when the line
-            // is at the very top of the canvas.
+            // Every label sits below its line: above it, the top label would
+            // not fit when the line is close to the top of the canvas.
             var text = CreateAxisLabel(tick.Label);
-            double top = tick.Y - 12;
             Canvas.SetLeft(text, 2);
-            Canvas.SetTop(text, top < 0 ? tick.Y + 1 : top);
+            Canvas.SetTop(text, tick.Y + 1);
             PowerCurveGrid.Children.Add(text);
         }
     }

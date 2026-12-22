@@ -54,18 +54,26 @@ jobs:
             }
           }
           "tag=v$version" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
 
       - name: Publish
-        run: dotnet publish src/Fh6Hud/Fh6Hud.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o release-publish
+        run: >-
+          dotnet publish src/Fh6Hud/Fh6Hud.csproj -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -p:DebugType=embedded
+          -p:Version=${{ steps.version.outputs.version }}
+          -o release-publish
 
-      - name: Package
+      # The exe is the whole release, so nothing else may end up beside it.
+      - name: Check single file
         shell: pwsh
         run: |
-          $dir = Join-Path $env:GITHUB_WORKSPACE "release-publish"
-          if (-not (Test-Path -LiteralPath $dir)) {
-            throw "Publish output does not exist: $dir"
+          $files = @(Get-ChildItem -LiteralPath release-publish -Recurse -File)
+          if ($files.Count -ne 1 -or $files[0].Name -ne "Fh6Hud.exe") {
+            throw "Expected only Fh6Hud.exe, found: $($files.Name -join ', ')"
           }
-          Compress-Archive -Path (Join-Path $dir "*") -DestinationPath "fh6-hud-${{ steps.version.outputs.tag }}-win-x64.zip"
 
       - name: Create tag
         run: |
@@ -79,4 +87,4 @@ jobs:
           gh release create "${{ steps.version.outputs.tag }}" `
             --title "${{ steps.version.outputs.tag }}" `
             --generate-notes `
-            "fh6-hud-${{ steps.version.outputs.tag }}-win-x64.zip"
+            "release-publish/Fh6Hud.exe"

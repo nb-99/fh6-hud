@@ -77,8 +77,8 @@ public partial class TirePanel : PanelWindow
         Border card, TextBlock tempBlock, TextBlock stateBlock, Rectangle bar,
         float tempC, float combinedSlip, WheelGripState state)
     {
-        float min = State.Config.TireOptMinC;
-        float max = State.Config.TireOptMaxC;
+        float min = State.Compound.MinC;
+        float max = State.Compound.MaxC;
         var (delta, tempBrush) = tempC < min ? ($"{tempC - min:+0;-0;0}°", _coldBrush)
             : tempC > max ? ($"{tempC - max:+0;-0;0}°", _hotBrush)
             : ("", _okBrush);
