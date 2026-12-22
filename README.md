@@ -8,8 +8,8 @@ interval timers, engine/power data, and shift cues over the game window.
 
 ## Features
 
-- **Movable panels** — the HUD is split into six independent panels
-  (tires, engine, shift cue, interval timers, speedometer, status). Drag any panel
+- **Movable panels** — the HUD is split into seven independent panels
+  (tires, engine, shift cue, interval timers, speedometer, laps, status). Drag any panel
   anywhere with the left mouse button; its position is saved to
   `config.json` as fractions of the screen, so the layout survives restarts
   and resolution changes. The default layout: tires bottom-left (20% in),
@@ -53,10 +53,17 @@ interval timers, engine/power data, and shift cues over the game window.
   marker moves toward *UNDER* when the front slides more and toward *OVER* when
   the rear does, and the title says UNDERSTEER or OVERSTEER once that axle is
   past its limit.
-- **Interval timers** — 0–100, 100–200, and 200–300 km/h, each auto-starting
-  on the moment speed rises through the interval's start (braking can never
-  trigger a run). A time is yellow while running and green when done, with the
-  best time per interval next to it.
+- **Interval timers** — 0–100, 100–200, and 200–300 km/h by default, each
+  auto-starting the moment speed rises through the interval's start. The
+  `Timers` setting picks others: 0–60 mph, 100–0 braking (time and distance),
+  the quarter mile, or any two speeds. A time is yellow while running and
+  green when done, with the best run next to it. A braking run counts only
+  while the brake stays pressed; the quarter mile needs a standing start.
+- **Laps** — current, last and best lap, lap number, race position, and the
+  live delta to the best lap at the same lap distance (green ahead, red
+  behind). The delta appears once the HUD has recorded a full lap. The panel
+  shows only in races, and as a placeholder while click-through is off so you
+  can position it.
 - **Engine & power** — current RPM, max RPM with a rev bar (redline zone),
   a live power curve built from telemetry samples (peak power per 100-RPM
   bucket), plus current and max power in PS with the estimated RPM at peak
@@ -75,7 +82,7 @@ interval timers, engine/power data, and shift cues over the game window.
   tray icon stays reachable in click-through mode and while the HUD is
   hidden; double-click it to toggle click-through.
 - **Simulator** — develop/test without the game: streams synthetic telemetry
-  (launch, cruise, or grip scenario).
+  (launch, cruise, grip, or race scenario).
 
 ## Requirements
 
@@ -123,7 +130,7 @@ dotnet run --project src/Fh6Hud -- --port 45001
 dotnet run --project tools/Fh6Hud.Simulator --port 45001 --scenario launch
 ```
 
-Six panels appear at their configured positions. Drag each one anywhere with
+Seven panels appear at their configured positions. Drag each one anywhere with
 the left mouse button (the position is saved). `Ctrl+Alt+H` toggles
 click-through so clicks pass to the game; right-click any panel or the tray
 icon opens the HUD menu. While there is no live telemetry the content panels hide and the status
@@ -136,8 +143,8 @@ dotnet run --project tools/Fh6Hud.Simulator --scenario launch --seconds 30 --rat
 ```
 
 Scenarios: `launch` (repeated 0→300+ km/h pulls), `cruise` (steady cruising
-with tire warm-up), and `grip` (cycles through understeer, oversteer,
-wheelspin, and lockup).
+with tire warm-up), `grip` (cycles through understeer, oversteer,
+wheelspin, and lockup), and `race` (three short laps, then free roam).
 
 ### Tests
 
@@ -179,6 +186,7 @@ on build — edit the copy in the output folder to affect a published build):
 | `TireOptMinC` / `TireOptMaxC` | `72` / `90` | Manual optimal range override (°C) |
 | `HideWhenGameNotFocused` | `true` | Hide all panels while another app is in front of the running game (the HUD's own windows count as the game) |
 | `GameProcessNames` | `["ForzaHorizon6"]` | Process names (without `.exe`) treated as the game for `HideWhenGameNotFocused` |
+| `Timers` | `["0-100", "100-200", "200-300"]` | Timers in the interval panel, top to bottom: `quarter-mile`, or two speeds in km/h (`80-120`) or mph (`0-60mph`). A falling pair (`100-0`) is a braking run. Read at startup |
 | `Panels` | *layout below* | Per-panel positions: `X`/`Y` are fractions of the work area (0–1), `Anchor` is the panel corner/edge those fractions refer to (`TopLeft`, `TopRight`, `BottomLeft`, `BottomRight`, `TopCenter`, `BottomCenter`, `Center`) |
 
 Default panel layout:
@@ -190,7 +198,8 @@ Default panel layout:
   "Intervals": { "X": 1.00, "Y": 0.25, "Anchor": "TopRight" },
   "Speedo":    { "X": 1.00, "Y": 0.42, "Anchor": "TopRight" },
   "Status":    { "X": 0.50, "Y": 0.92, "Anchor": "BottomCenter" },
-  "ShiftCue":  { "X": 0.50, "Y": 0.50, "Anchor": "Center" }
+  "ShiftCue":  { "X": 0.50, "Y": 0.50, "Anchor": "Center" },
+  "Laps":      { "X": 0.00, "Y": 0.30, "Anchor": "TopLeft" }
 }
 ```
 
@@ -213,7 +222,10 @@ Vintage Race) and their optimal temperature ranges are defined in
 src/Fh6Hud.Telemetry/       telemetry library (plain net10.0, no WPF)
   Fh6Packet.cs              324-byte FH6 Data Out parser
   UdpTelemetryListener.cs   UDP receiver (background thread)
-  SpeedIntervalTimer.cs     interval timer state machines
+  TimerCatalogue.cs         timer names from the config -> timers
+  SpeedIntervalTimer.cs     acceleration timers (also BrakingTimer.cs,
+                            DistanceTimer.cs; base IntervalTimer.cs)
+  LapTracker.cs             live delta to the best lap
   PowerCurveTracker.cs      power curve sampling
   GearRatioTracker.cs       per-gear ratio learning (rpm per wheel rad/s)
   ShiftPointAdvisor.cs      optimal upshift RPM from curve + ratios
@@ -228,7 +240,8 @@ src/Fh6Hud/                 WPF overlay app
   HudMenu.cs                menu shared by the panels and the tray icon
   TrayIcon.cs               notification-area icon (WinForms NotifyIcon)
   Panels/                   TirePanel, EnginePanel, ShiftCuePanel,
-                            IntervalPanel, SpeedoPanel, StatusPanel
+                            IntervalPanel, SpeedoPanel, LapPanel,
+                            StatusPanel
 tools/Fh6Hud.Simulator/     synthetic telemetry generator (no game needed)
 tests/Fh6Hud.Tests/         unit tests (parser, timers, power curve, gear
                             ratios, shift advisor, config, compounds, UDP

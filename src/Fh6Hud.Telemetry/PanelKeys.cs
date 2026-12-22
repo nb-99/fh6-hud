@@ -9,4 +9,5 @@ public static class PanelKeys
     public const string Speedo = "Speedo";
     public const string Status = "Status";
     public const string ShiftCue = "ShiftCue";
+    public const string Laps = "Laps";
 }

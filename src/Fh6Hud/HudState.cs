@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Sockets;
 using Fh6Hud.Telemetry;
 
@@ -18,12 +19,16 @@ namespace Fh6Hud;
 public sealed class HudState : IDisposable
 {
     private const double StaleAfterSeconds = 2.0;
+    private const uint LapLogIntervalMs = 5000;
 
     private int _lastCarOrdinal = int.MinValue;
 
     // The frame loop runs faster than telemetry arrives; each packet is a new
     // object, so this keeps one packet from counting as several samples.
     private Fh6Packet? _lastSample;
+
+    private Fh6Packet? _lastLapSample;
+    private uint _lastLapLogMs;
 
     public HudState()
     {
@@ -69,11 +74,14 @@ public sealed class HudState : IDisposable
     /// </summary>
     public IReadOnlyList<HudMenuItem> LearnedDataActions { get; }
 
-    public SpeedIntervalTimer Timer0To100 { get; } = new(3f, 100f);
+    /// <summary>The configured timers, in display order.</summary>
+    public IReadOnlyList<IntervalTimer> Timers { get; private set; } = [];
 
-    public SpeedIntervalTimer Timer100To200 { get; } = new(100f, 200f);
+    /// <summary>Names in <see cref="HudConfig.Timers"/> that are not valid timers.</summary>
+    public IReadOnlyList<string> UnknownTimers { get; private set; } = [];
 
-    public SpeedIntervalTimer Timer200To300 { get; } = new(200f, 300f);
+    /// <summary>Live delta to the best lap of the race.</summary>
+    public LapTracker Laps { get; } = new();
 
     /// <summary>True while fresh race telemetry flows (driving, not in menus).</summary>
     public bool Live { get; private set; }
@@ -100,6 +108,7 @@ public sealed class HudState : IDisposable
     {
         Config = HudConfig.Load(configPath);
         ApplyCompound(Config.TireCompound, save: false);
+        CreateTimers();
 
         int bindPort = portOverride ?? Config.Port;
         try
@@ -158,14 +167,90 @@ public sealed class HudState : IDisposable
             _lastSample = packet;
             GearRatios.AddSample(packet);
             Grip.Update(packet);
+            UpdateTimers(packet);
+            UpdateLaps(packet);
         }
 
         ShiftAdvisor.Recalculate(packet.EngineMaxRpm);
-
-        Timer0To100.Update(packet.SpeedKmh, packet.TimestampMs);
-        Timer100To200.Update(packet.SpeedKmh, packet.TimestampMs);
-        Timer200To300.Update(packet.SpeedKmh, packet.TimestampMs);
     }
+
+    private void CreateTimers()
+    {
+        var timers = new List<IntervalTimer>();
+        var unknown = new List<string>();
+        foreach (string name in Config.Timers)
+        {
+            if (TimerCatalogue.Create(name) is { } timer)
+            {
+                timers.Add(timer);
+            }
+            else
+            {
+                unknown.Add(name);
+            }
+        }
+
+        Timers = timers;
+        UnknownTimers = unknown;
+    }
+
+    private void UpdateTimers(Fh6Packet packet)
+    {
+        foreach (var timer in Timers)
+        {
+            bool wasRunning = timer.CurrentState == IntervalTimer.State.Running;
+            timer.Update(packet);
+            if (wasRunning && timer.CurrentState == IntervalTimer.State.Done)
+            {
+                HudLog.Debug(string.Create(CultureInfo.InvariantCulture,
+                    $"timer {timer.Label} time={timer.Elapsed.TotalSeconds:F3} distance={timer.DistanceM:F1} speed={packet.SpeedKmh:F1}"));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Advances the lap tracker. The debug log gets the raw lap fields on
+    /// every lap, position or clock change and every few seconds in a race.
+    /// </summary>
+    private void UpdateLaps(Fh6Packet packet)
+    {
+        Fh6Packet? last = _lastLapSample;
+        _lastLapSample = packet;
+        Laps.Update(packet);
+        if (!HudLog.Enabled || last is null)
+        {
+            return;
+        }
+
+        bool racing = LapTracker.IsInRace(packet);
+        bool changed = racing != LapTracker.IsInRace(last)
+            || (racing && (packet.LapNumber != last.LapNumber
+                || packet.RacePosition != last.RacePosition
+                || packet.CurrentLap < last.CurrentLap
+                || packet.DistanceTraveled < last.DistanceTraveled));
+        bool due = racing
+            && unchecked(packet.TimestampMs - _lastLapLogMs) >= LapLogIntervalMs;
+        if (!changed && !due)
+        {
+            return;
+        }
+
+        _lastLapLogMs = packet.TimestampMs;
+        if (changed)
+        {
+            LogLapFields("lap before", last);
+        }
+
+        LogLapFields("lap", packet);
+        HudLog.Debug(string.Create(CultureInfo.InvariantCulture,
+            $"lap state delta={Laps.DeltaSeconds:F3} lapDistance={Laps.LapDistanceM:F1} refTime={Laps.ReferenceSeconds:F3} refLength={Laps.ReferenceLengthM:F1}"));
+    }
+
+    private static void LogLapFields(string prefix, Fh6Packet packet) =>
+        HudLog.Debug(string.Create(CultureInfo.InvariantCulture,
+            $"{prefix} ts={packet.TimestampMs} number={packet.LapNumber} position={packet.RacePosition} " +
+            $"current={packet.CurrentLap:F3} last={packet.LastLap:F3} best={packet.BestLap:F3} " +
+            $"race={packet.CurrentRaceTime:F3} distance={packet.DistanceTraveled:F1}"));
 
     public void ApplyCompound(string name, bool save = true)
     {
@@ -186,9 +271,10 @@ public sealed class HudState : IDisposable
 
     public void ResetTimers()
     {
-        Timer0To100.ResetAll();
-        Timer100To200.ResetAll();
-        Timer200To300.ResetAll();
+        foreach (var timer in Timers)
+        {
+            timer.ResetAll();
+        }
     }
 
     public void TogglePanelHidden(string key)

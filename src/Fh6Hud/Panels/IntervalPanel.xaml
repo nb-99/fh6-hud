@@ -8,30 +8,15 @@
             BorderThickness="1"
             CornerRadius="11"
             Padding="12,8">
-        <Grid>
-            <!-- Minimum widths keep the panel from resizing as times fill in. -->
+        <!-- One row per configured timer, added in code. The minimum width keeps
+             the panel from resizing as times fill in. -->
+        <Grid x:Name="Rows">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto" MinWidth="68"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto" MinWidth="76"/>
             </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
-
-            <TextBlock Grid.Row="0" Text="0-100" Foreground="{StaticResource AccentBrush}" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
-            <TextBlock x:Name="T0_100_Time" Grid.Row="0" Grid.Column="1" Text="--.--" FontFamily="{StaticResource DigitFont}" FontSize="20" FontWeight="Bold" Foreground="{StaticResource ReadyBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-            <TextBlock x:Name="T0_100_Best" Grid.Row="0" Grid.Column="2" Foreground="{StaticResource SecondaryBrush}" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-
-            <TextBlock Grid.Row="1" Text="100-200" Foreground="{StaticResource AccentBrush}" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
-            <TextBlock x:Name="T100_200_Time" Grid.Row="1" Grid.Column="1" Text="--.--" FontFamily="{StaticResource DigitFont}" FontSize="20" FontWeight="Bold" Foreground="{StaticResource ReadyBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-            <TextBlock x:Name="T100_200_Best" Grid.Row="1" Grid.Column="2" Foreground="{StaticResource SecondaryBrush}" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-
-            <TextBlock Grid.Row="2" Text="200-300" Foreground="{StaticResource AccentBrush}" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
-            <TextBlock x:Name="T200_300_Time" Grid.Row="2" Grid.Column="1" Text="--.--" FontFamily="{StaticResource DigitFont}" FontSize="20" FontWeight="Bold" Foreground="{StaticResource ReadyBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-            <TextBlock x:Name="T200_300_Best" Grid.Row="2" Grid.Column="2" Foreground="{StaticResource SecondaryBrush}" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
         </Grid>
     </Border>
 </fh6:PanelWindow>

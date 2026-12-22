@@ -312,5 +312,7 @@ S8 NormalizedAIBrakeDifference;
 - The packet format is fixed. Unlike Forza Motorsport, there is no option to select between different formats.
 - Forza Horizon 6 includes three fields not present in Forza Motorsport: `CarGroup`, `SmashableVelDiff`, and `SmashableMass`. These are inserted after `NumCylinders` and before `PositionX`.
 - Forza Horizon 6 does not include `TireWear` or `TrackOrdinal` fields that are present in Forza Motorsport's "Dash" format.
+- Observed (2026-12-22): `TimestampMs` keeps running in menus and rewinds. A rewind moves `CurrentLap`, `CurrentRaceTime` and `DistanceTraveled` back.
+- Observed: `LapNumber` counts from `0`. In free roam `RacePosition` and the lap times are `0`, but `CurrentRaceTime` and `DistanceTraveled` keep counting. On the grid `DistanceTraveled` is negative; `0` is the start line, where `CurrentLap` restarts after a rolling start.
 - FH6 tire-temperature values are observed as Fahrenheit-like raw values. Convert to Celsius with `(raw - 32) * 5 / 9`; for example, raw `140` is `60 C`.
 - FH6 observed gear values are `0` for reverse, `1` through `10` for forward gears, and `11` for neutral. Do not learn ratios from values outside `1` through `10`.

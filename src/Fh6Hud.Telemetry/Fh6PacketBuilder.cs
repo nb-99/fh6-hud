@@ -166,6 +166,26 @@ public sealed class Fh6PacketBuilder
         return this;
     }
 
+    /// <summary>Lap and race fields; the game sends 0 for all of them in free roam.</summary>
+    public Fh6PacketBuilder Race(
+        ushort lapNumber,
+        float currentLap,
+        float lastLap,
+        float bestLap,
+        float raceTime,
+        float distance,
+        byte position)
+    {
+        WriteF32(292, distance);
+        WriteF32(296, bestLap);
+        WriteF32(300, lastLap);
+        WriteF32(304, currentLap);
+        WriteF32(308, raceTime);
+        BinaryPrimitives.WriteUInt16LittleEndian(_data.AsSpan(312), lapNumber);
+        _data[314] = position;
+        return this;
+    }
+
     /// <summary>Returns a copy of the packet so later builder mutations (or
     /// caller-side edits of the returned buffer) cannot corrupt it.</summary>
     public byte[] Build() => (byte[])_data.Clone();

@@ -7,8 +7,8 @@ namespace Fh6Hud.Panels;
 /// <summary>
 /// Connection status and general car info. While live it shows the car
 /// ("S1 845 · AWD · 8 CYL"); otherwise the reason there is no data. A hint
-/// line appears only when it matters: click-through on, hotkey taken, or an
-/// invalid config. Unlike the content panels this one stays visible when
+/// line appears only when it matters: click-through on, hotkey taken, an
+/// invalid config, or an unknown timer name. Unlike the content panels this one stays visible when
 /// there is no live data (it is the no-data chip and keeps the right-click
 /// menu reachable).
 /// </summary>
@@ -87,6 +87,11 @@ public partial class StatusPanel : PanelWindow
         if (State.Config.LoadFailed)
         {
             hints.Add("CONFIG INVALID, USING DEFAULTS");
+        }
+
+        if (State.UnknownTimers.Count > 0)
+        {
+            hints.Add($"UNKNOWN TIMER: {string.Join(", ", State.UnknownTimers)}");
         }
 
         if (!HotkeyAvailable)
