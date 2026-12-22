@@ -55,7 +55,8 @@ of the engine panel says what is still missing; see
 
 ## Reporting a problem
 
-Attach `hud.log` from `%APPDATA%\Fh6Hud`. Run with `--debug`, or set
+Attach `hud.log` from `%APPDATA%\Fh6Hud`, or from the folder of `Fh6Hud.exe` if
+there is a `config.json` in it. Run with `--debug`, or set
 `"DebugLog": true` in `config.json`, for more detail. For a shift cue that does
 not show up, the `[SHIFT-HEALTH]` lines tell whether the cue was drawn
 (`mode=UP` or `mode=DOWN`, `nativeVisible=True`).

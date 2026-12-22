@@ -550,7 +550,7 @@ must land first.
 
 - [ ] **DIST-1 — Better packaging** *(M, wave 2)*
   - Done: `release.yml` publishes one self-contained `Fh6Hud.exe` to GitHub
-    Releases (started by hand with a version number). Settings and log live in
+    Releases; release-please sets the version and changelog. Settings and log live in
     `%APPDATA%\Fh6Hud`.
   - Open: an update check against the latest release, and an optional
     first-run check of the connection (port, firewall, Data Out settings).

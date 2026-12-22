@@ -57,9 +57,26 @@ pwsh -NoProfile -File scripts/validate.ps1 -Portable
 
 ## Release
 
-Start the **Release** workflow on GitHub Actions with a version such as
-`1.2.3`. It publishes one self-contained `Fh6Hud.exe` for `win-x64`, with the
-.NET runtime and all DLLs inside.
+[release-please](https://github.com/googleapis/release-please) keeps a release
+PR open with the next version and the changelog. **Merge that PR to release.**
+The workflow then tags the version, builds one self-contained `Fh6Hud.exe` for
+`win-x64` with the .NET runtime and all DLLs inside, and publishes the release.
+
+The commit messages on `main` decide the version and become the changelog:
+
+| Commit | Next version |
+| --- | --- |
+| `fix: ...` | 0.4.0 → 0.4.1 |
+| `feat: ...` | 0.4.0 → 0.5.0 |
+| `feat!: ...` or a `BREAKING CHANGE:` footer | 0.4.0 → 0.5.0 (1.0.0 → 2.0.0) |
+| `docs:`, `ci:`, `refactor:`, `test:`, ... | No release |
+
+Squash-merge pull requests with such a title, so that the changelog gets one
+line per change. To force a version, add a `Release-As: 1.0.0` footer to a
+commit.
+
+If the build fails, the release stays a draft. Re-run the failed job to finish
+it.
 
 ## Repository layout
 

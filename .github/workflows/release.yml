@@ -1,60 +1,55 @@
 name: Release
 
+# release-please keeps a release PR open with the next version and changelog.
+# Merging that PR tags the version and drafts the release; the exe is then
+# built and attached, and only a complete release is published.
 on:
-  workflow_dispatch:
-    inputs:
-      version:
-        description: "Semver version to release, e.g. 1.2.3 or 1.2.3-rc.1 (tag will be prefixed with v)"
-        required: true
-        type: string
+  push:
+    branches: [main]
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release
   cancel-in-progress: false
 
 jobs:
-  release:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release
+
+  # Runs here rather than in a workflow triggered by the release: events made
+  # with GITHUB_TOKEN do not start other workflows.
+  publish:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
     runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          ref: ${{ needs.release-please.outputs.tag_name }}
 
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-
-      - name: Validate version
-        id: version
-        shell: pwsh
-        env:
-          RELEASE_VERSION: ${{ inputs.version }}
-        run: |
-          $version = $env:RELEASE_VERSION.Trim()
-          if ($version.StartsWith('v', [StringComparison]::OrdinalIgnoreCase)) {
-            $version = $version.Substring(1)
-          }
-          $semver = [regex]::Match(
-            $version,
-            '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$')
-          if (-not $semver.Success) {
-            throw "Invalid semver: $version"
-          }
-          if ($semver.Groups[4].Success) {
-            foreach ($identifier in $semver.Groups[4].Value.Split('.')) {
-              if ($identifier -match '^\d+$' -and $identifier.Length -gt 1 -and $identifier.StartsWith('0')) {
-                throw "Invalid semver: numeric prerelease identifiers cannot have leading zeros"
-              }
-            }
-          }
-          "tag=v$version" >> $env:GITHUB_OUTPUT
-          "version=$version" >> $env:GITHUB_OUTPUT
 
       - name: Publish
         run: >-
@@ -63,7 +58,7 @@ jobs:
           -p:IncludeNativeLibrariesForSelfExtract=true
           -p:EnableCompressionInSingleFile=true
           -p:DebugType=embedded
-          -p:Version=${{ steps.version.outputs.version }}
+          -p:Version=${{ needs.release-please.outputs.version }}
           -o release-publish
 
       # The exe is the whole release, so nothing else may end up beside it.
@@ -75,16 +70,12 @@ jobs:
             throw "Expected only Fh6Hud.exe, found: $($files.Name -join ', ')"
           }
 
-      - name: Create tag
-        run: |
-          git tag "${{ steps.version.outputs.tag }}"
-          git push origin "${{ steps.version.outputs.tag }}"
-
-      - name: Create release
+      - name: Attach the exe
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "${{ steps.version.outputs.tag }}" `
-            --title "${{ steps.version.outputs.tag }}" `
-            --generate-notes `
-            "release-publish/Fh6Hud.exe"
+        run: gh release upload $env:TAG release-publish/Fh6Hud.exe --clobber
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit $env:TAG --draft=false --latest
