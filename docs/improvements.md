@@ -374,6 +374,11 @@ must land first.
     the fingerprint misses).
 
 - [ ] **FUNC-15 — Configurable timer catalogue** *(M, wave 2)*
+  - **Status:** Built, in-game test pending. `TimerCatalogue` turns the
+    `Timers` names from `config.json` into timers: `quarter-mile`, or two
+    speeds in km/h or mph; a falling pair is a braking run. Unknown names show
+    in the status panel. The quarter mile sums up distance from speed instead
+    of using `DistanceTraveled`, whose behavior in free roam is not verified.
   - More timer types without cluttering the panel: 0–100, 100–200,
     200–300 km/h (current), 0–60 mph, 100–0 km/h braking (time and
     distance), quarter mile (402 m from `DistanceTraveled`), and
@@ -397,6 +402,12 @@ must land first.
 ## New panels and features (wave 2)
 
 - [ ] **FEAT-1 — Laps panel** *(M)*
+  - **Status:** Built, in-game test pending. `LapTracker` records time over lap
+    distance every 5 m and compares with the best lap recorded in this race.
+    To verify in `hud.log` (`--debug`, `lap ...` lines): lap numbers start at
+    0, `RacePosition` is 0 in free roam, all lap fields change in the same
+    packet, how far behind the line the grid counts (it shifts the delta
+    against lap 1), and what a rewind does to the clock and distance.
   - Current, last, and best lap from `CurrentLap`, `LastLap`, `BestLap`,
     plus `LapNumber` and `RacePosition`. Live delta to the best lap:
     `DistanceTraveled` is total distance, so save its value when
