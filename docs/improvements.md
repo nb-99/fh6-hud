@@ -109,9 +109,8 @@ must land first.
     what tuning actually reacts to.
 
 - **UI-4 — Auto-scaling speed bar** *(S)*
-  - **Postponed:** bar stays fixed 0–300 km/h (matches the timer zones); the
-    speed number is already uncapped. The bar's value is marginal — revisit
-    only if it earns its space, otherwise consider deleting it.
+  - **Dropped:** the bar was deleted in PR #31 with the compact timer panel;
+    it repeated the speed readout and did not earn its space.
 
 - [x] **UI-8 — Independent, movable panels** *(L, done 2026-08-06)*
   - Replaces the single MainWindow with five panel windows (tires, engine,
@@ -177,12 +176,18 @@ must land first.
 - [ ] **UI-15 — Layout mode** *(M, wave 2)*
   - Explicit edit mode with snap-to-grid, alignment guides, "reset layout",
     and named layout presets (e.g. minimal, full, tuning).
+  - Possible first step: a hotkey that switches between a Drive and a Tune
+    set of panels. The power curve stays visible while driving, so the
+    engine panel is not split.
 
 - [ ] **UI-16 — Themes** *(M, wave 2)*
   - A few preset themes plus accessibility themes: a color-blind-safe
     palette (tire states and shift lights rely on red/green/yellow today),
     high contrast, and global and per-panel opacity. Move all brushes in
     `App.xaml` behind the theme so panels never hardcode colors.
+  - Background opacity can land first, on its own *(S)*: one setting for the
+    panel and card backgrounds (panels are 90% opaque today), with text and
+    bars kept solid. Check readability over snow and bright sky.
 
 - [x] **UI-17 — Progressive shift lights** *(M, from TODO.md, done in issues #11–#14)*
   - Six lights (two yellow, two orange, two red) fill during the final 20%
@@ -400,23 +405,25 @@ must land first.
     compare at the same lap distance. Hidden outside races, where the lap
     fields are 0.
 
-- [x] **FEAT-2 — Grip panel** *(M)*
+- [x] **FEAT-2 — Grip panel** *(M, done in PR #31)*
   - Done in `GripAnalyzer` and the tire panel. It started as its own panel,
     but the two took too much of the screen, so each tire card now shows
     temperature and grip together. The panel is not hidden or faded while
-    the tires are in range, since that would hide the grip too. A third warning, SLIDE, covers a
-    tire past the limit that neither spins nor locks; the handbrake counts
-    as braking. Warnings hold for 250 ms so short lockups are readable.
+    the tires are in range, since that would hide the grip too. A third
+    warning, SLIDE, covers a tire past the limit that neither spins nor
+    locks; the handbrake counts as braking. Warnings hold for 250 ms so
+    short lockups are readable.
   - Per corner: wheelspin (slip ratio > 1 under throttle) and lockup
     (slip ratio < −1 under brake) warnings, plus a traction-limit bar from
     `TireCombinedSlip*` (0 = full grip, > 1 = sliding).
 
-- [x] **FEAT-3 — Understeer/oversteer indicator** *(M)*
+- [x] **FEAT-3 — Understeer/oversteer indicator** *(M, done in PR #31)*
   - Done, in the tire panel: a marker for the front/rear slip-angle
     difference, named only once the leading axle is past its grip limit.
     Front slip while countersteering (steering against the yaw rate) or not
-    steering does not count as understeer. The thresholds are first guesses;
-    `--debug` logs `grip balance=…` with the values behind each change.
+    steering does not count as understeer. The first in-game test felt
+    right, quick snaps from under- to oversteer included, so the thresholds
+    stay; `--debug` logs `grip balance=…` with the values behind each change.
   - Compare front vs rear `TireSlipAngle*` (front sliding more = understeer,
     rear more = oversteer), cross-checked with yaw rate
     (`AngularVelocityY`) against steering input. Could live in the grip
@@ -589,16 +596,16 @@ must land first.
 3. **Structural + tests:** ARCH-1 → CI-1 ubuntu follow-up, TEST-1, TEST-3,
    TEST-4
 4. **Deferred/declined:** ARCH-2 + TEST-5 (revisit if the UI grows), UI-4
-   (revisit or delete the bar), DATA-3, DATA-5, UI-1, FUNC-6, TEST-2
+   (bar deleted), DATA-3, DATA-5, UI-1, FUNC-6, TEST-2
 
 Wave 2 (2026-12-20), proposed order:
 
 1. **Finish in-flight work:** FUNC-11 + UI-10 (PR #23) and BUG-4
-   (PR #27) are merged, BUG-5 and FUNC-12 are done; BUG-3 is still open.
+   (PR #27) are merged; BUG-3, BUG-5 and FUNC-12 are done.
 2. **Quick wins:** FUNC-13, UI-11, UI-13, FEAT-5 are done; UI-12 and
    FEAT-6 are done in PR #30.
-3. **New panels:** FEAT-1 (laps), FEAT-2 + FEAT-3 (grip, under/oversteer),
-   FEAT-4 (suspension).
+3. **New panels:** FEAT-2 + FEAT-3 (grip, under/oversteer) are done in
+   PR #31; FEAT-1 (laps) and FEAT-4 (suspension) are open.
 4. **Configuration:** FUNC-15, UI-14, UI-15, UI-16 (UI-14 first: the
    others need a settings home). Revisit ARCH-2 here, since the UI grows.
 5. **Release polish:** DIST-1, DOC-1, DATA-6.
