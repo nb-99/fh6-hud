@@ -93,11 +93,13 @@ public sealed class GripAnalyzer
         }
 
         float offset = front - rear;
-        if (offset > 0f && !SteersIntoTurn(packet))
+        if (!SteersIntoTurn(packet))
         {
             // Front slip while countersteering or not steering is the driver
-            // catching a slide, not a front axle that refuses to turn in.
-            offset = 0f;
+            // catching a slide, not a front axle that refuses to turn in. The
+            // smoothed value goes too, or understeer would linger into the catch.
+            offset = Math.Min(offset, 0f);
+            BalanceOffset = Math.Min(BalanceOffset, 0f);
         }
 
         // The unsigned difference turns a rewind into a huge gap, and a menu

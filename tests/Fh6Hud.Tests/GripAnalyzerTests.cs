@@ -77,6 +77,16 @@ public class GripAnalyzerTests
     }
 
     [Fact]
+    public void Understeer_ClearsAsSoonAsTheDriverCountersteers()
+    {
+        Update(Driving(1000).Steer(80).YawRate(0.8f).TireSlipAngle(1.8f, 1.8f, 1.2f, 1.2f));
+        Assert.Equal(CarBalance.Understeer, _grip.Balance);
+
+        Update(Driving(1016).Steer(-40).YawRate(0.8f).TireSlipAngle(1.8f, 1.8f, 1.2f, 1.2f));
+        Assert.Equal(CarBalance.Neutral, _grip.Balance);
+    }
+
+    [Fact]
     public void Balance_StaysNeutralBelowTheGripLimit()
     {
         Update(Driving(0).Steer(80).YawRate(0.5f).TireSlipAngle(0.9f, 0.9f, 0.4f, 0.4f));
