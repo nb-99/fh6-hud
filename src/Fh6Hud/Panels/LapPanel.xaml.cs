@@ -32,7 +32,7 @@ public partial class LapPanel : PanelWindow
     protected override PanelActivityTracker.Sample ReadActivity(Fh6Packet packet) =>
         new(packet.CurrentLap, packet.LapNumber);
 
-    protected override bool HasContent(Fh6Packet packet) => !ClickThrough || LapTracker.IsInRace(packet);
+    protected override bool HasDataToShow(Fh6Packet packet) => !ClickThrough || LapTracker.IsInRace(packet);
 
     protected override void Render(Fh6Packet packet)
     {

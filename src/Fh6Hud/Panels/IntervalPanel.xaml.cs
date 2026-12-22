@@ -38,7 +38,7 @@ public partial class IntervalPanel : PanelWindow
     protected override PanelActivityTracker.Sample ReadActivity(Fh6Packet packet) =>
         new(packet.SpeedKmh);
 
-    protected override bool HasContent(Fh6Packet packet) => _rows.Count > 0;
+    protected override bool HasDataToShow(Fh6Packet packet) => _rows.Count > 0;
 
     protected override void Render(Fh6Packet packet)
     {

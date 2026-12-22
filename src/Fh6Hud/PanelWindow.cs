@@ -102,7 +102,7 @@ public abstract class PanelWindow : Window
     /// False while the panel has nothing to show (e.g. lap times outside a
     /// race); it then hides like a panel hidden by the user.
     /// </summary>
-    protected virtual bool HasContent(Fh6Packet packet) => true;
+    protected virtual bool HasDataToShow(Fh6Packet packet) => true;
 
     /// <summary>True for panels whose data can drive idle auto-hide.</summary>
     protected virtual bool SupportsAutoHide => false;
@@ -393,7 +393,7 @@ public abstract class PanelWindow : Window
             && SupportsAutoHide
             && placement.AutoHide
             && _activity?.IsStale(NowSeconds, placement.EffectiveIdleHideSeconds(State.Config.IdleHideSeconds)) == true;
-        bool empty = live && !HasContent(State.Latest!);
+        bool empty = live && !HasDataToShow(State.Latest!);
         bool hidden = focusHidden || userHidden || idleHidden || empty;
         if (hidden != _hiddenLastFrame)
         {
