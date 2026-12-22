@@ -375,6 +375,9 @@ must land first.
     user-defined speed intervals. The driver picks which timers the panel
     shows (config first, settings window later, UI-14); default stays the
     current three.
+  - Prepared: the panel is now one small row per timer (name, time, best).
+    The title, the state words, and the speed bar are gone, so extra timers
+    cost little space.
 
 - **FUNC-16 — Torque curve overlay** *(S, wave 2)*
   - **Declined:** torque is power divided by engine speed

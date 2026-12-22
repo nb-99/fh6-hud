@@ -55,7 +55,8 @@ interval timers, engine/power data, and shift cues over the game window.
   past its limit.
 - **Interval timers** — 0–100, 100–200, and 200–300 km/h, each auto-starting
   on the moment speed rises through the interval's start (braking can never
-  trigger a run). Best time per interval is kept.
+  trigger a run). A time is yellow while running and green when done, with the
+  best time per interval next to it.
 - **Engine & power** — current RPM, max RPM with a rev bar (redline zone),
   a live power curve built from telemetry samples (peak power per 100-RPM
   bucket), plus current and max power in PS with the estimated RPM at peak
@@ -64,7 +65,7 @@ interval timers, engine/power data, and shift cues over the game window.
   RPM reached, so it fills in as you drive each gear; rev one gear into the
   limiter once. A gear you have driven at full throttle near its top shows
   the measured value in white; the other gears are estimates, in grey.
-- **Speed** — large current-speed readout and a 0–300 km/h progress bar.
+- **Speed** — large current-speed readout with the current gear.
 - **Status** — connection state, and while live the car's class, PI,
   drivetrain, and cylinder count (e.g. "S1 845 · AWD · 8 CYL").
 - **Overlay behavior** — transparent, frameless, always-on-top panels, each
