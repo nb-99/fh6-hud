@@ -8,7 +8,7 @@ namespace Fh6Hud;
 /// Central telemetry state shared by all panel windows: owns the UDP listener,
 /// the latest packet, and the stateful trackers (power curve, gear ratios,
 /// shift points, interval timers). <see cref="Tick"/> runs once per UI frame
-/// from the App's CompositionTarget.Rendering handler; panels then render
+/// from the App's frame timer; panels then render
 /// their slice via <c>PanelWindow.RenderTick</c>.
 /// </summary>
 /// <remarks>

@@ -29,7 +29,7 @@ must land first.
 | DATA-6 | Verify tire temperature ranges |
 | UI-14 – UI-16 | Settings window, layout mode, themes |
 | FEAT-4 | Suspension |
-| DIST-1 | Better packaging |
+| DIST-1 | Update check, first-run connection check |
 | DOC-1 | README rewrite |
 
 ---
@@ -171,6 +171,9 @@ must land first.
   - Port, tire compound and range, per-panel visibility and auto-hide,
     timers (FUNC-15), theme (UI-16), hotkeys. Today most of these need a
     `config.json` edit. Reachable from the context menu and the tray icon.
+  - Already in the menu: compound, panel visibility, auto-hide. Still
+    `config.json` only: port, custom tire range, idle seconds, and the timer
+    list, which is also read only at startup.
 
 - [ ] **UI-15 — Layout mode** *(M, wave 2)*
   - Explicit edit mode with snap-to-grid, alignment guides, "reset layout",
@@ -383,15 +386,12 @@ must land first.
     also showed that `TimestampMs` keeps running in menus and rewinds, so the
     FUNC-1 assumption was wrong and a pause did inflate the speed timers. A
     gap of more than a second now drops the run in every timer.
-  - More timer types without cluttering the panel: 0–100, 100–200,
+  - Original proposal: more timer types without cluttering the panel: 0–100, 100–200,
     200–300 km/h (current), 0–60 mph, 100–0 km/h braking (time and
     distance), quarter mile (402 m from `DistanceTraveled`), and
     user-defined speed intervals. The driver picks which timers the panel
     shows (config first, settings window later, UI-14); default stays the
     current three.
-  - Prepared: the panel is now one small row per timer (name, time, best).
-    The title, the state words, and the speed bar are gone, so extra timers
-    cost little space.
 
 - **FUNC-16 — Torque curve overlay** *(S, wave 2)*
   - **Declined:** torque is power divided by engine speed
@@ -417,7 +417,7 @@ must land first.
   - `[BUG]` After a rolling start the lap clock restarts at the line with the
     same lap number, which gave a wrong delta in the first meters of lap 2.
     That restart now begins the lap.
-  - Current, last, and best lap from `CurrentLap`, `LastLap`, `BestLap`,
+  - Original proposal: current, last, and best lap from `CurrentLap`, `LastLap`, `BestLap`,
     plus `LapNumber` and `RacePosition`. Live delta to the best lap:
     `DistanceTraveled` is total distance, so save its value when
     `LapNumber` changes and use the lap distance (`DistanceTraveled` minus
@@ -508,6 +508,21 @@ must land first.
   - Original proposal: speed at redline per gear and the RPM drop per
     upshift, from the learned ratios, in the engine or speed panel.
 
+- **FEAT-13 — Real top speed for drag-limited gears** *(S–M, from driving feedback)*
+  - **Deferred:** a bit odd, but not annoying in play. FEAT-6 shows the speed
+    at the highest RPM reached, even in a gear the car has no power to rev
+    out. Seen on 2026-12-22: 6th showed 333 km/h (grey estimate at 9239 RPM)
+    while the tuning menu said 323.8, about 8980 RPM in 6th. Drag is the
+    likely cause; part of the 3% gap may be tire slip.
+  - Preferred: measure it. When the speed levels off at full throttle below
+    the limiter, show that speed for the gear. Ignore climbs and collisions,
+    so they cannot set a value that is too low. The estimate stays until the
+    car was driven flat out once.
+  - Alternative: learn the drag from full-throttle pulls and predict where
+    power runs out. Data Out has no car weight, and hills, slipstream, and
+    slip add error, so it could be off by more than the 3% it should fix.
+  - The tuning menu's value is not in Data Out, so it cannot be copied.
+
 - **FEAT-7 — Live route map** *(M)*
   - **Deferred (needs a use case):** a trace of `PositionX/Z` with the
     car's position. In races it could show the circuit with the best lap's
@@ -535,12 +550,13 @@ must land first.
 ## Distribution and docs
 
 - [ ] **DIST-1 — Better packaging** *(M, wave 2)*
-  - Self-contained single-file build on GitHub Releases, an update check
-    against the latest release, and an optional first-run check of the
-    connection (port, firewall, Data Out settings).
+  - Done: `release.yml` publishes a self-contained single-file build to
+    GitHub Releases (started by hand with a version number).
+  - Open: an update check against the latest release, and an optional
+    first-run check of the connection (port, firewall, Data Out settings).
 
 - [ ] **DOC-1 — Rewrite the README** *(S, from TODO.md)*
-  - The README is out of date. Make it shorter and more visual (screenshots
+  - The README is kept current with each feature, but it is long. Make it shorter and more visual (screenshots
     or GIFs), and move reference detail (config keys, troubleshooting) to
     `docs/`.
 
@@ -626,10 +642,12 @@ Wave 2 (2026-12-20), proposed order:
    FEAT-6 are done in PR #30.
 3. **New panels:** FEAT-2 + FEAT-3 (grip, under/oversteer) are done in
    PR #31, FEAT-1 (laps) in PR #33; FEAT-4 (suspension) is open.
-4. **Configuration:** FUNC-15 is done in PR #33; UI-14, UI-15, UI-16 (UI-14 first: the
-   others need a settings home). Revisit ARCH-2 here, since the UI grows.
+4. **Configuration:** FUNC-15 is done in PR #33; UI-14, UI-15, UI-16 are
+   open (UI-14 first: the others need a settings home). Revisit ARCH-2 here,
+   since the UI grows.
 5. **Release polish:** DIST-1, DOC-1, DATA-6.
-6. **Deferred:** FUNC-14, DATA-7, FEAT-7 – FEAT-11. **Declined:** FUNC-16,
+6. **Deferred:** FUNC-14, DATA-7, FEAT-7 – FEAT-11, FEAT-13.
+   **Declined:** FUNC-16,
    FEAT-12.
 
 ## Resolved decisions (was: open questions)
