@@ -71,7 +71,7 @@ public static class Program
                 case "--seconds" when i + 1 < args.Length: seconds = double.Parse(args[++i], CultureInfo.InvariantCulture); break;
                 case "--scenario" when i + 1 < args.Length: scenario = args[++i]; break;
                 case "--help":
-                    Console.WriteLine("Usage: Fh6Hud.Simulator [--port 45000] [--rate 60] [--seconds 30] [--scenario cruise|launch]");
+                    Console.WriteLine("Usage: Fh6Hud.Simulator [--port 45000] [--rate 60] [--seconds 30] [--scenario cruise|launch|grip]");
                     return 0;
             }
         }
@@ -129,6 +129,11 @@ public static class Program
                 rr = 58f + 48f * warmup + (float)Math.Cos(t / 4) * 2f;
                 break;
 
+            case "grip":
+                speed = 30f;
+                fl = fr = rl = rr = 80f;
+                break;
+
             case "launch":
             default:
                 double cycle = t % 10.0;
@@ -163,6 +168,43 @@ public static class Program
             .Accel(255)
             .Gear((byte)gear);
 
-        return builder.Build();
+        return (string.Equals(scenario, "grip", StringComparison.Ordinal) ? ApplyGripPhase(builder, t) : builder).Build();
+    }
+
+    /// <summary>
+    /// Cycles through the grip panel's states, 2 s each: clean cornering,
+    /// understeer, oversteer with countersteer, rear wheelspin, front lockup.
+    /// </summary>
+    private static Fh6PacketBuilder ApplyGripPhase(Fh6PacketBuilder builder, double t)
+    {
+        switch ((int)(t / 2.0) % 5)
+        {
+            case 0:
+                builder.Steer(40).YawRate(0.4f)
+                    .TireSlipAngle(0.6f, 0.6f, 0.55f, 0.55f)
+                    .TireCombinedSlip(0.6f, 0.7f, 0.55f, 0.65f);
+                break;
+            case 1:
+                builder.Steer(90).YawRate(0.3f)
+                    .TireSlipAngle(1.4f, 1.5f, 0.7f, 0.7f)
+                    .TireCombinedSlip(1.4f, 1.5f, 0.7f, 0.8f);
+                break;
+            case 2:
+                builder.Steer(-60).YawRate(0.8f)
+                    .TireSlipAngle(0.7f, 0.7f, 1.7f, 1.6f)
+                    .TireCombinedSlip(0.7f, 0.8f, 1.7f, 1.6f);
+                break;
+            case 3:
+                builder.TireSlipRatio(0.1f, 0.1f, 1.8f, 1.6f)
+                    .TireCombinedSlip(0.1f, 0.1f, 1.8f, 1.6f);
+                break;
+            default:
+                builder.Accel(0).Brake(255)
+                    .TireSlipRatio(-1.6f, -1.4f, -0.6f, -0.6f)
+                    .TireCombinedSlip(1.6f, 1.4f, 0.6f, 0.6f);
+                break;
+        }
+
+        return builder;
     }
 }

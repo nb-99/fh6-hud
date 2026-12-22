@@ -3,6 +3,15 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:fh6="clr-namespace:Fh6Hud"
                  Title="FH6 HUD Tires">
+    <fh6:PanelWindow.Resources>
+        <!-- Marks the grip limit (1.0) on the bars: 1.0 / 1.5 of the 108 track. -->
+        <Style x:Key="LimitTick" TargetType="Rectangle">
+            <Setter Property="Width" Value="2"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Margin" Value="71,0,0,0"/>
+            <Setter Property="Fill" Value="{StaticResource TextBrush}"/>
+        </Style>
+    </fh6:PanelWindow.Resources>
     <Border Background="{StaticResource PanelBrush}"
             BorderBrush="{StaticResource PanelBorderBrush}"
             BorderThickness="1"
@@ -10,108 +19,135 @@
             Padding="14,13">
         <StackPanel>
             <Grid>
-                <TextBlock Text="TIRE TEMPERATURE"
-                           Foreground="{StaticResource TextBrush}"
-                           FontSize="13"
-                           FontWeight="Bold"/>
-                <TextBlock x:Name="CompoundText"
-                           Text="--"
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="TIRES"
+                               Foreground="{StaticResource TextBrush}"
+                               FontSize="13"
+                               FontWeight="Bold"/>
+                    <TextBlock x:Name="CompoundText"
+                               Text="--"
+                               Margin="8,0,0,0"
+                               VerticalAlignment="Center"
+                               Foreground="{StaticResource AccentBrush}"
+                               FontSize="11"
+                               FontWeight="Bold"/>
+                </StackPanel>
+                <TextBlock x:Name="BalanceText"
                            HorizontalAlignment="Right"
-                           VerticalAlignment="Center"
-                           Foreground="{StaticResource AccentBrush}"
-                           FontSize="11"
+                           FontSize="13"
                            FontWeight="Bold"/>
             </Grid>
 
-            <Grid Margin="0,12,0,0">
+            <Grid Margin="0,10,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="128"/>
                     <ColumnDefinition Width="10"/>
                     <ColumnDefinition Width="128"/>
                 </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="108"/>
+                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="9"/>
-                    <RowDefinition Height="108"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <Border x:Name="TireFlCard"
-                        Grid.Row="0"
-                        Grid.Column="0"
-                        Background="{StaticResource TireColdFillBrush}"
+                <Border x:Name="FrontLeftCard" Grid.Row="0" Grid.Column="0"
+                        Background="{StaticResource CardBrush}"
                         BorderBrush="{StaticResource CardBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="8"
-                        Padding="10">
-                    <Grid>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
-                            <TextBlock Text="FL" Foreground="{StaticResource AccentBrush}" FontSize="11" FontWeight="Bold"/>
-                            <TextBlock x:Name="TireFlState" Text="--" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="8,1,0,0"/>
-                        </StackPanel>
-                        <TextBlock x:Name="TireFl" Text="--°" FontFamily="{StaticResource DigitFont}" FontSize="27" FontWeight="Bold" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Bottom"/>
-                    </Grid>
+                        Padding="9,5,9,7">
+                    <StackPanel>
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="FL" Foreground="{StaticResource AccentBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="FrontLeftState" FontSize="12" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock x:Name="FrontLeftTemp" Text="--°" HorizontalAlignment="Right" FontFamily="{StaticResource DigitFont}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource MutedBrush}"/>
+                        </Grid>
+                        <Grid Width="108" Height="10" Margin="0,4,0,0" Background="{StaticResource ProgressTrackBrush}">
+                            <Rectangle x:Name="FrontLeftBar" Width="0" HorizontalAlignment="Left"/>
+                            <Rectangle Style="{StaticResource LimitTick}"/>
+                        </Grid>
+                    </StackPanel>
                 </Border>
 
-                <Border x:Name="TireFrCard"
-                        Grid.Row="0"
-                        Grid.Column="2"
-                        Background="{StaticResource TireColdFillBrush}"
+                <Border x:Name="FrontRightCard" Grid.Row="0" Grid.Column="2"
+                        Background="{StaticResource CardBrush}"
                         BorderBrush="{StaticResource CardBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="8"
-                        Padding="10">
-                    <Grid>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
-                            <TextBlock Text="FR" Foreground="{StaticResource AccentBrush}" FontSize="11" FontWeight="Bold"/>
-                            <TextBlock x:Name="TireFrState" Text="--" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="8,1,0,0"/>
-                        </StackPanel>
-                        <TextBlock x:Name="TireFr" Text="--°" FontFamily="{StaticResource DigitFont}" FontSize="27" FontWeight="Bold" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Bottom"/>
-                    </Grid>
+                        Padding="9,5,9,7">
+                    <StackPanel>
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="FR" Foreground="{StaticResource AccentBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="FrontRightState" FontSize="12" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock x:Name="FrontRightTemp" Text="--°" HorizontalAlignment="Right" FontFamily="{StaticResource DigitFont}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource MutedBrush}"/>
+                        </Grid>
+                        <Grid Width="108" Height="10" Margin="0,4,0,0" Background="{StaticResource ProgressTrackBrush}">
+                            <Rectangle x:Name="FrontRightBar" Width="0" HorizontalAlignment="Left"/>
+                            <Rectangle Style="{StaticResource LimitTick}"/>
+                        </Grid>
+                    </StackPanel>
                 </Border>
 
-                <Border x:Name="TireRlCard"
-                        Grid.Row="2"
-                        Grid.Column="0"
-                        Background="{StaticResource TireColdFillBrush}"
+                <Border x:Name="RearLeftCard" Grid.Row="2" Grid.Column="0"
+                        Background="{StaticResource CardBrush}"
                         BorderBrush="{StaticResource CardBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="8"
-                        Padding="10">
-                    <Grid>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
-                            <TextBlock Text="RL" Foreground="{StaticResource AccentBrush}" FontSize="11" FontWeight="Bold"/>
-                            <TextBlock x:Name="TireRlState" Text="--" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="8,1,0,0"/>
-                        </StackPanel>
-                        <TextBlock x:Name="TireRl" Text="--°" FontFamily="{StaticResource DigitFont}" FontSize="27" FontWeight="Bold" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Bottom"/>
-                    </Grid>
+                        Padding="9,5,9,7">
+                    <StackPanel>
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="RL" Foreground="{StaticResource AccentBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="RearLeftState" FontSize="12" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock x:Name="RearLeftTemp" Text="--°" HorizontalAlignment="Right" FontFamily="{StaticResource DigitFont}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource MutedBrush}"/>
+                        </Grid>
+                        <Grid Width="108" Height="10" Margin="0,4,0,0" Background="{StaticResource ProgressTrackBrush}">
+                            <Rectangle x:Name="RearLeftBar" Width="0" HorizontalAlignment="Left"/>
+                            <Rectangle Style="{StaticResource LimitTick}"/>
+                        </Grid>
+                    </StackPanel>
                 </Border>
 
-                <Border x:Name="TireRrCard"
-                        Grid.Row="2"
-                        Grid.Column="2"
-                        Background="{StaticResource TireColdFillBrush}"
+                <Border x:Name="RearRightCard" Grid.Row="2" Grid.Column="2"
+                        Background="{StaticResource CardBrush}"
                         BorderBrush="{StaticResource CardBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="8"
-                        Padding="10">
-                    <Grid>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
-                            <TextBlock Text="RR" Foreground="{StaticResource AccentBrush}" FontSize="11" FontWeight="Bold"/>
-                            <TextBlock x:Name="TireRrState" Text="--" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="8,1,0,0"/>
-                        </StackPanel>
-                        <TextBlock x:Name="TireRr" Text="--°" FontFamily="{StaticResource DigitFont}" FontSize="27" FontWeight="Bold" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Bottom"/>
-                    </Grid>
+                        Padding="9,5,9,7">
+                    <StackPanel>
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="RR" Foreground="{StaticResource AccentBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="RearRightState" FontSize="12" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock x:Name="RearRightTemp" Text="--°" HorizontalAlignment="Right" FontFamily="{StaticResource DigitFont}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource MutedBrush}"/>
+                        </Grid>
+                        <Grid Width="108" Height="10" Margin="0,4,0,0" Background="{StaticResource ProgressTrackBrush}">
+                            <Rectangle x:Name="RearRightBar" Width="0" HorizontalAlignment="Left"/>
+                            <Rectangle Style="{StaticResource LimitTick}"/>
+                        </Grid>
+                    </StackPanel>
                 </Border>
             </Grid>
 
-            <TextBlock x:Name="TireRangeText"
-                       Text="TARGET 72-90 °C"
-                       HorizontalAlignment="Center"
-                       Foreground="{StaticResource SecondaryBrush}"
-                       FontFamily="{StaticResource DigitFont}"
-                       FontSize="13"
-                       FontWeight="Bold"
-                       Margin="0,12,0,0"/>
+            <!-- Balance: the marker moves toward the axle-slip side that leads. -->
+            <Grid Width="266" Height="10" Margin="0,12,0,0" Background="{StaticResource ProgressTrackBrush}">
+                <Rectangle Width="2" HorizontalAlignment="Center" Fill="{StaticResource MutedBrush}"/>
+                <Rectangle x:Name="BalanceMarker" Width="12" HorizontalAlignment="Center">
+                    <Rectangle.RenderTransform>
+                        <TranslateTransform x:Name="BalanceShift"/>
+                    </Rectangle.RenderTransform>
+                </Rectangle>
+            </Grid>
+            <Grid Margin="0,4,0,0">
+                <TextBlock Text="OVER" Foreground="{StaticResource SecondaryBrush}" FontSize="11"/>
+                <TextBlock Text="UNDER" HorizontalAlignment="Right" Foreground="{StaticResource SecondaryBrush}" FontSize="11"/>
+            </Grid>
         </StackPanel>
     </Border>
 </fh6:PanelWindow>

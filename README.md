@@ -43,12 +43,20 @@ interval timers, engine/power data, and shift cues over the game window.
   car after a few full-throttle pulls — no car database. If the car pulls
   flat to the limiter, shifting at redline *is* optimal and the progressive
   cue simply runs its six lights up to the redline before going all-red.
-- **Tire temperature monitor** — live per-corner temps (FL / FR / RL / RR),
-  colored by whether each tire is *cold*, *in its optimal operating range*, or
-  *too hot*, based on the selected tire compound.
+- **Tires** — live per-corner temps (FL / FR / RL / RR), colored by whether
+  each tire is *cold*, *in its optimal operating range*, or *too hot* for the
+  selected tire compound, with the distance to the range when outside it.
+- **Grip** — in the same panel, a bar per tire shows how much of its grip is used; the tick marks
+  the limit. Warnings name what a tire past the limit is doing: *SPIN*
+  (wheelspin under throttle), *LOCK* (lockup under brake or handbrake), or
+  *SLIDE*. The balance bar below compares front and rear slip angles: the
+  marker moves toward *UNDER* when the front slides more and toward *OVER* when
+  the rear does, and the title says UNDERSTEER or OVERSTEER once that axle is
+  past its limit.
 - **Interval timers** — 0–100, 100–200, and 200–300 km/h, each auto-starting
   on the moment speed rises through the interval's start (braking can never
-  trigger a run). Best time per interval is kept.
+  trigger a run). A time is yellow while running and green when done, with the
+  best time per interval next to it.
 - **Engine & power** — current RPM, max RPM with a rev bar (redline zone),
   a live power curve built from telemetry samples (peak power per 100-RPM
   bucket), plus current and max power in PS with the estimated RPM at peak
@@ -57,7 +65,7 @@ interval timers, engine/power data, and shift cues over the game window.
   RPM reached, so it fills in as you drive each gear; rev one gear into the
   limiter once. A gear you have driven at full throttle near its top shows
   the measured value in white; the other gears are estimates, in grey.
-- **Speed** — large current-speed readout and a 0–300 km/h progress bar.
+- **Speed** — large current-speed readout with the current gear.
 - **Status** — connection state, and while live the car's class, PI,
   drivetrain, and cylinder count (e.g. "S1 845 · AWD · 8 CYL").
 - **Overlay behavior** — transparent, frameless, always-on-top panels, each
@@ -67,7 +75,7 @@ interval timers, engine/power data, and shift cues over the game window.
   tray icon stays reachable in click-through mode and while the HUD is
   hidden; double-click it to toggle click-through.
 - **Simulator** — develop/test without the game: streams synthetic telemetry
-  (launch or cruise scenario).
+  (launch, cruise, or grip scenario).
 
 ## Requirements
 
@@ -127,8 +135,9 @@ panel stays as a compact indicator.
 dotnet run --project tools/Fh6Hud.Simulator --scenario launch --seconds 30 --rate 60
 ```
 
-Scenarios: `launch` (repeated 0→300+ km/h pulls) and `cruise` (steady cruising
-with tire warm-up).
+Scenarios: `launch` (repeated 0→300+ km/h pulls), `cruise` (steady cruising
+with tire warm-up), and `grip` (cycles through understeer, oversteer,
+wheelspin, and lockup).
 
 ### Tests
 
@@ -208,6 +217,7 @@ src/Fh6Hud.Telemetry/       telemetry library (plain net10.0, no WPF)
   PowerCurveTracker.cs      power curve sampling
   GearRatioTracker.cs       per-gear ratio learning (rpm per wheel rad/s)
   ShiftPointAdvisor.cs      optimal upshift RPM from curve + ratios
+  GripAnalyzer.cs           per-wheel grip state, under/oversteer
   GearingTable.cs           top speed per gear
   TireCompound.cs           compound presets
   HudConfig.cs              config load/save (config.json)

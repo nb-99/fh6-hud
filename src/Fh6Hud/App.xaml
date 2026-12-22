@@ -22,9 +22,6 @@
         <SolidColorBrush x:Key="ColdBrush" Color="#4CB8FF"/>
         <SolidColorBrush x:Key="OkBrush" Color="#50E3A4"/>
         <SolidColorBrush x:Key="HotBrush" Color="#FF6B6B"/>
-        <SolidColorBrush x:Key="TireColdFillBrush" Color="#242F43"/>
-        <SolidColorBrush x:Key="TireOkFillBrush" Color="#203E3C"/>
-        <SolidColorBrush x:Key="TireHotFillBrush" Color="#482B34"/>
         <SolidColorBrush x:Key="ReadyBrush" Color="#8796A8"/>
         <SolidColorBrush x:Key="TimingBrush" Color="#FFC857"/>
         <SolidColorBrush x:Key="DoneBrush" Color="#50E3A4"/>

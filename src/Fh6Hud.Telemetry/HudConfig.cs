@@ -66,7 +66,7 @@ public sealed class HudConfig
         Justification = "Returned as the concrete Dictionary so the serializer and callers agree on one type; the abstraction adds no value here.")]
     public static Dictionary<string, PanelPlacement> CreateDefaultPanels() => new(StringComparer.Ordinal)
     {
-        // Tire temps bottom-left, 20% in from the left and bottom edges.
+        // Tires bottom-left, 20% in from the left and bottom edges.
         [PanelKeys.Tires] = new() { X = 0.20, Y = 0.80, Anchor = PanelAnchor.BottomLeft, IdleHideSeconds = 2.0 },
         // Engine/RPM bottom-right, right edge at 80% of the screen width.
         [PanelKeys.Engine] = new() { X = 0.80, Y = 0.80, Anchor = PanelAnchor.BottomRight },

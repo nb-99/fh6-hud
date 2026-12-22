@@ -14,7 +14,7 @@ public static class HudMenu
     /// </summary>
     public static readonly IReadOnlyList<(string Key, string Label)> HideablePanels =
     [
-        (PanelKeys.Tires, "Tire temps"),
+        (PanelKeys.Tires, "Tires / grip"),
         (PanelKeys.Engine, "Engine / RPM"),
         (PanelKeys.ShiftCue, "Shift cue"),
         (PanelKeys.Intervals, "Intervals"),
