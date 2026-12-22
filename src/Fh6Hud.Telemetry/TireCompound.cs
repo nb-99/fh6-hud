@@ -42,6 +42,9 @@ public static class TireCompound
         new Preset("Vintage Race", 84f, 104f),
     };
 
+    /// <summary>The first-run compound, also used when the config names an unknown one.</summary>
+    public static Preset Default { get; } = All.First(p => p.Name.Equals("Rally", StringComparison.Ordinal));
+
     public static Preset? Find(string? name) =>
         string.IsNullOrEmpty(name) ? null : All.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 }

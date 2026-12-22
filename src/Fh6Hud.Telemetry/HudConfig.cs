@@ -11,6 +11,20 @@ public sealed class HudConfig
 {
     public const string FileName = "config.json";
 
+    /// <summary>
+    /// Folder for config.json and hud.log: %APPDATA%\Fh6Hud, so a downloaded
+    /// exe leaves nothing beside itself. A config.json next to the exe wins,
+    /// which keeps development builds and older zip installs on their own files.
+    /// </summary>
+    public static string DataDirectory { get; } = ResolveDataDirectory(
+        AppContext.BaseDirectory,
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData));
+
+    public static string ResolveDataDirectory(string exeDirectory, string appDataDirectory) =>
+        File.Exists(Path.Combine(exeDirectory, FileName))
+            ? exeDirectory
+            : Path.Combine(appDataDirectory, "Fh6Hud");
+
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
         WriteIndented = true,
@@ -29,11 +43,6 @@ public sealed class HudConfig
 
     /// <summary>Selected tire compound preset name (see Telemetry/TireCompound.cs).</summary>
     public string TireCompound { get; set; } = "Rally";
-
-    /// <summary>Optimal tire operating temperature range in °C. Below = cold, above = hot.</summary>
-    public float TireOptMinC { get; set; } = 72f;
-
-    public float TireOptMaxC { get; set; } = 90f;
 
     /// <summary>
     /// Seconds without a change in a panel's own telemetry before a panel with
@@ -107,7 +116,7 @@ public sealed class HudConfig
 
     public static HudConfig Load(string? path = null)
     {
-        path ??= Path.Combine(AppContext.BaseDirectory, FileName);
+        path ??= Path.Combine(DataDirectory, FileName);
         if (!File.Exists(path))
         {
             return new HudConfig { SourcePath = path };
@@ -178,7 +187,7 @@ public sealed class HudConfig
         path ??= SourcePath;
         if (string.IsNullOrEmpty(path))
         {
-            path = Path.Combine(AppContext.BaseDirectory, FileName);
+            path = Path.Combine(DataDirectory, FileName);
         }
 
         File.WriteAllText(path, JsonSerializer.Serialize(this, SerializerOptions));

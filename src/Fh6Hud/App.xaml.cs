@@ -41,7 +41,8 @@ public partial class App : Application, IDisposable
     protected override void OnStartup(StartupEventArgs e)
     {
         bool debug = e.Args.Any(a => a.Equals("--debug", StringComparison.OrdinalIgnoreCase));
-        string logPath = Path.Combine(AppContext.BaseDirectory, "hud.log");
+        Directory.CreateDirectory(HudConfig.DataDirectory);
+        string logPath = Path.Combine(HudConfig.DataDirectory, "hud.log");
         HudLog.Initialize(logPath, debug);
         WireExceptionLogging();
 

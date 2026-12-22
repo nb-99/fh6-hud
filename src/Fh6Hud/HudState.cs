@@ -107,7 +107,6 @@ public sealed class HudState : IDisposable
     public void Initialize(int? portOverride = null, string? configPath = null)
     {
         Config = HudConfig.Load(configPath);
-        ApplyCompound(Config.TireCompound, save: false);
         CreateTimers();
 
         int bindPort = portOverride ?? Config.Port;
@@ -252,7 +251,10 @@ public sealed class HudState : IDisposable
             $"current={packet.CurrentLap:F3} last={packet.LastLap:F3} best={packet.BestLap:F3} " +
             $"race={packet.CurrentRaceTime:F3} distance={packet.DistanceTraveled:F1}"));
 
-    public void ApplyCompound(string name, bool save = true)
+    /// <summary>The selected compound; its preset is the only source of the temperature range.</summary>
+    public TireCompound.Preset Compound => TireCompound.Find(Config.TireCompound) ?? TireCompound.Default;
+
+    public void ApplyCompound(string name)
     {
         var preset = TireCompound.Find(name);
         if (preset is null)
@@ -261,12 +263,7 @@ public sealed class HudState : IDisposable
         }
 
         Config.TireCompound = preset.Name;
-        Config.TireOptMinC = preset.MinC;
-        Config.TireOptMaxC = preset.MaxC;
-        if (save)
-        {
-            Config.Save();
-        }
+        Config.Save();
     }
 
     public void ResetTimers()
