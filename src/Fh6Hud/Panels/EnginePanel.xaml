@@ -3,8 +3,8 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:fh6="clr-namespace:Fh6Hud"
                  Title="FH6 HUD Engine">
-    <Border Background="{StaticResource PanelBrush}"
-            BorderBrush="{StaticResource PanelBorderBrush}"
+    <Border Background="{DynamicResource PanelBrush}"
+            BorderBrush="{DynamicResource PanelBorderBrush}"
             BorderThickness="1"
             CornerRadius="11"
             Padding="14,13"
@@ -12,13 +12,13 @@
         <StackPanel>
             <Grid>
                 <TextBlock Text="ENGINE"
-                           Foreground="{StaticResource TextBrush}"
+                           Foreground="{DynamicResource TextBrush}"
                            FontSize="13"
                            FontWeight="Bold"/>
                 <TextBlock x:Name="ShiftText"
                            Text="SHIFT --"
                            HorizontalAlignment="Right"
-                           Foreground="{StaticResource MutedBrush}"
+                           Foreground="{DynamicResource MutedBrush}"
                            FontSize="11"
                            FontWeight="Bold"
                            VerticalAlignment="Center"/>
@@ -30,12 +30,12 @@
                            FontFamily="{StaticResource DigitFont}"
                            FontSize="34"
                            FontWeight="Bold"
-                           Foreground="{StaticResource TextBrush}"/>
+                           Foreground="{DynamicResource TextBrush}"/>
                 <TextBlock x:Name="RpmMaxText"
                            Text="/ ---- RPM"
                            FontFamily="{StaticResource DigitFont}"
                            FontSize="12"
-                           Foreground="{StaticResource MutedBrush}"
+                           Foreground="{DynamicResource MutedBrush}"
                            VerticalAlignment="Bottom"
                            Margin="7,0,0,5"/>
             </StackPanel>
@@ -45,7 +45,7 @@
                     <ColumnDefinition Width="9*"/>
                     <ColumnDefinition Width="1*"/>
                 </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Background="{StaticResource ProgressTrackBrush}" CornerRadius="3,0,0,3"/>
+                <Border Grid.Column="0" Background="{DynamicResource ProgressTrackBrush}" CornerRadius="3,0,0,3"/>
                 <!-- Keep the fill in the first column. A spanning child makes
                      SizeToContent redistribute the star columns from its
                      current width, which moves the fixed redline zone left. -->
@@ -53,7 +53,7 @@
                         Grid.Column="0"
                         Width="0"
                         HorizontalAlignment="Left"
-                        Background="{StaticResource AccentBrush}"
+                        Background="{DynamicResource AccentBrush}"
                         CornerRadius="3"/>
                 <!-- Redline zone drawn last (on top). Opaque
                      yellow→orange→red gradient: the band reads as
@@ -63,7 +63,7 @@
                      edge (RpmBarGeometry.FillWidthFraction), so the zone can
                      never blend with or be covered by the fill — the band is
                      pinned at the redline and cannot move. -->
-                <Border Grid.Column="1" Background="{StaticResource RedlineBrush}" CornerRadius="0,3,3,0"/>
+                <Border Grid.Column="1" Background="{DynamicResource RedlineBrush}" CornerRadius="0,3,3,0"/>
             </Grid>
 
             <Canvas x:Name="PowerCurveCanvas"
@@ -78,12 +78,12 @@
                      drawn beneath the curve. -->
                 <Canvas x:Name="PowerCurveGrid"/>
                 <Polyline x:Name="PowerCurveLine"
-                          Stroke="{StaticResource AccentBrush}"
+                          Stroke="{DynamicResource AccentBrush}"
                           StrokeThickness="1.5"/>
                 <Ellipse x:Name="PowerCurveDot"
                          Width="6"
                          Height="6"
-                         Fill="{StaticResource TimingBrush}"
+                         Fill="{DynamicResource TimingBrush}"
                           Visibility="Collapsed"/>
             </Canvas>
 
@@ -100,27 +100,27 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0">
-                    <TextBlock Text="MAX POWER" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
+                    <TextBlock Text="MAX POWER" Foreground="{DynamicResource MutedBrush}" FontSize="11"/>
                     <TextBlock x:Name="MaxPsText"
                                Text="--- PS"
                                FontFamily="{StaticResource DigitFont}"
                                FontSize="18"
                                FontWeight="Bold"
-                               Foreground="{StaticResource SecondaryBrush}"/>
+                               Foreground="{DynamicResource SecondaryBrush}"/>
                     <TextBlock x:Name="MaxPowerRpmText"
                                Text="@ ---- RPM"
                                FontFamily="{StaticResource DigitFont}"
                                FontSize="11"
-                               Foreground="{StaticResource MutedBrush}"/>
+                               Foreground="{DynamicResource MutedBrush}"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1">
-                    <TextBlock Text="CURRENT POWER" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
+                    <TextBlock Text="CURRENT POWER" Foreground="{DynamicResource MutedBrush}" FontSize="11"/>
                     <TextBlock x:Name="CurPsText"
                                Text="--- PS"
                                FontFamily="{StaticResource DigitFont}"
                                FontSize="18"
                                FontWeight="Bold"
-                               Foreground="{StaticResource SecondaryBrush}"/>
+                               Foreground="{DynamicResource SecondaryBrush}"/>
                 </StackPanel>
             </Grid>
 
@@ -128,7 +128,7 @@
                  code-behind once the first ratio, the wheel radius and a
                  full-throttle RPM are known. -->
             <StackPanel x:Name="GearingPanel" Margin="0,12,0,0" Visibility="Collapsed">
-                <TextBlock Text="TOP SPEED PER GEAR · KM/H" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
+                <TextBlock Text="TOP SPEED PER GEAR · KM/H" Foreground="{DynamicResource MutedBrush}" FontSize="11"/>
                 <Grid x:Name="GearingGrid" Margin="0,4,0,0"/>
             </StackPanel>
         </StackPanel>

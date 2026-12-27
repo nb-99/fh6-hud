@@ -18,7 +18,8 @@ dotnet run --project tools/Fh6Hud.Simulator -- --scenario launch --seconds 30 --
 
 Scenarios: `launch` (repeated 0→300+ km/h pulls), `cruise` (steady cruising
 with tire warm-up), `grip` (cycles through understeer, oversteer,
-wheelspin, and lockup), and `race` (three short laps, then free roam).
+wheelspin, and lockup), `race` (three short laps, then free roam), and `bumps`
+(suspension bottoming out).
 
 To run a test instance beside the HUD you play with, give both the same spare
 port:
@@ -92,6 +93,8 @@ src/Fh6Hud.Telemetry/       telemetry library (plain net10.0, no WPF)
   GearRatioTracker.cs       per-gear ratio learning (rpm per wheel rad/s)
   ShiftPointAdvisor.cs      optimal upshift RPM from curve + ratios
   GripAnalyzer.cs           per-wheel grip state, under/oversteer
+  SuspensionTracker.cs      suspension travel and bottom-out counts
+  HudTheme.cs               color themes
   GearingTable.cs           top speed per gear
   TireCompound.cs           compound presets
   HudConfig.cs              config load/save (config.json)
@@ -99,11 +102,12 @@ src/Fh6Hud.Telemetry/       telemetry library (plain net10.0, no WPF)
 src/Fh6Hud/                 WPF overlay app
   HudState.cs               shared telemetry state (listener, trackers, timers)
   PanelWindow.cs            panel base: drag/persist, click-through, menu
+  ThemeBrushes.cs           a panel's brushes, colored by the theme
   HudMenu.cs                menu shared by the panels and the tray icon
   TrayIcon.cs               notification-area icon (WinForms NotifyIcon)
   Panels/                   TirePanel, EnginePanel, ShiftCuePanel,
                             IntervalPanel, SpeedoPanel, LapPanel,
-                            StatusPanel
+                            SuspensionPanel, StatusPanel
 tools/Fh6Hud.Simulator/     synthetic telemetry generator (no game needed)
 tests/Fh6Hud.Tests/         unit tests (parser, timers, power curve, gear
                             ratios, shift advisor, config, compounds, UDP

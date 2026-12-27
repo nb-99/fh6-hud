@@ -10,4 +10,5 @@ public static class PanelKeys
     public const string Status = "Status";
     public const string ShiftCue = "ShiftCue";
     public const string Laps = "Laps";
+    public const string Suspension = "Suspension";
 }

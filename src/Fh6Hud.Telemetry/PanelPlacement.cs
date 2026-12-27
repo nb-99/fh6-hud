@@ -11,6 +11,12 @@ public sealed class PanelPlacement
     public const double MinScale = 0.5;
     public const double MaxScale = 3.0;
 
+    /// <summary>
+    /// Lowest background opacity. Windows sends clicks on fully transparent
+    /// pixels to the window below, so a panel at 0 could not be dragged.
+    /// </summary>
+    public const double MinBackgroundOpacity = 0.1;
+
     public double X { get; set; }
 
     public double Y { get; set; }
@@ -41,6 +47,20 @@ public sealed class PanelPlacement
     /// <summary>The idle timeout this panel uses, falling back to the global setting.</summary>
     public double EffectiveIdleHideSeconds(double globalSeconds) =>
         IdleHideSeconds is { } seconds && double.IsFinite(seconds) && seconds >= 0 ? seconds : globalSeconds;
+
+    /// <summary>
+    /// Per-panel background opacity. Null uses <see cref="HudConfig.BackgroundOpacity"/>.
+    /// </summary>
+    public double? BackgroundOpacity { get; set; }
+
+    /// <summary>The background opacity this panel uses, falling back to the global setting.</summary>
+    public double EffectiveBackgroundOpacity(double globalOpacity)
+    {
+        double opacity = BackgroundOpacity ?? globalOpacity;
+        return double.IsFinite(opacity)
+            ? Math.Clamp(opacity, MinBackgroundOpacity, 1.0)
+            : HudConfig.DefaultBackgroundOpacity;
+    }
 
     /// <summary>Clamps a scale to the supported range; non-finite values become 1.0.</summary>
     public static double ClampScale(double scale) =>

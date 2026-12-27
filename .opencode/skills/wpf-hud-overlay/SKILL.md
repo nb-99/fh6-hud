@@ -44,12 +44,14 @@ With `AllowsTransparency=True`, use window styles via `SetWindowLongPtr` in
   render tick (lock or `Interlocked` swap the reference).
 - Avoid allocation churn in the render tick: reuse `StringBuilder`, pre-format
   strings only when values change, avoid LINQ, avoid creating brushes per frame
-  (freeze and cache brushes).
+  (cache brushes; do not freeze the theme brushes, see below).
 
 ## Style conventions for this repo
 
-- Dark HUD panel (`#C0202020`), monospace digits (`Consolas`), accent colors
-  defined once in `App.xaml` resources.
+- Dark HUD panel (`#C0202020`), monospace digits (`Consolas`). Colors come from
+  the theme (`HudTheme.cs`); use them as `{DynamicResource XBrush}` on the
+  element itself, never in a `Style` setter: WPF freezes those, and changing
+  the theme then throws (`ThemeBrushes.cs`).
 - Text updates at 60 Hz: set `TextBlock.Text` directly from code-behind on the
   render tick; do not rebuild visual trees per frame.
 - If a section needs binding later, prefer `INotifyPropertyChanged` view

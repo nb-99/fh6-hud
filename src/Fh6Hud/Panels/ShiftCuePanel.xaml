@@ -6,8 +6,8 @@
     <Grid>
         <Border x:Name="ShiftPlaceholder"
                 Visibility="Collapsed"
-                Background="{StaticResource CardBrush}"
-                BorderBrush="{StaticResource MutedBrush}"
+                Background="{DynamicResource CardBrush}"
+                BorderBrush="{DynamicResource MutedBrush}"
                 BorderThickness="1"
                 CornerRadius="8"
                 Padding="12,7">
@@ -17,12 +17,12 @@
                            FontFamily="Segoe UI Symbol"
                            FontSize="24"
                            FontWeight="Bold"
-                           Foreground="{StaticResource MutedBrush}"/>
+                           Foreground="{DynamicResource MutedBrush}"/>
                 <TextBlock x:Name="PlaceholderText"
                            Text="SHIFT CUE"
                            FontSize="14"
                            FontWeight="Bold"
-                           Foreground="{StaticResource MutedBrush}"
+                           Foreground="{DynamicResource MutedBrush}"
                            VerticalAlignment="Center"
                            Margin="9,0,0,0"/>
             </StackPanel>
@@ -37,18 +37,18 @@
         -->
         <Border x:Name="ShiftApproach"
                 Visibility="Collapsed"
-                Background="{StaticResource CardBrush}"
-                BorderBrush="{StaticResource MutedBrush}"
+                Background="{DynamicResource CardBrush}"
+                BorderBrush="{DynamicResource MutedBrush}"
                 BorderThickness="1"
                 CornerRadius="8"
                 Padding="12,7">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                <Ellipse x:Name="ApproachLight1" Width="12" Height="12" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{StaticResource ShiftLightInactiveBrush}"/>
-                <Ellipse x:Name="ApproachLight2" Width="12" Height="12" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{StaticResource ShiftLightInactiveBrush}"/>
-                <Ellipse x:Name="ApproachLight3" Width="12" Height="12" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{StaticResource ShiftLightInactiveBrush}"/>
-                <Ellipse x:Name="ApproachLight4" Width="12" Height="12" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{StaticResource ShiftLightInactiveBrush}"/>
-                <Ellipse x:Name="ApproachLight5" Width="12" Height="12" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{StaticResource ShiftLightInactiveBrush}"/>
-                <Ellipse x:Name="ApproachLight6" Width="12" Height="12" VerticalAlignment="Center" Fill="{StaticResource ShiftLightInactiveBrush}"/>
+                <Ellipse x:Name="ApproachLight1" Width="12" Height="12" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource ShiftLightInactiveBrush}"/>
+                <Ellipse x:Name="ApproachLight2" Width="12" Height="12" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource ShiftLightInactiveBrush}"/>
+                <Ellipse x:Name="ApproachLight3" Width="12" Height="12" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource ShiftLightInactiveBrush}"/>
+                <Ellipse x:Name="ApproachLight4" Width="12" Height="12" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource ShiftLightInactiveBrush}"/>
+                <Ellipse x:Name="ApproachLight5" Width="12" Height="12" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource ShiftLightInactiveBrush}"/>
+                <Ellipse x:Name="ApproachLight6" Width="12" Height="12" VerticalAlignment="Center" Fill="{DynamicResource ShiftLightInactiveBrush}"/>
                 <!-- Collapsed while approaching; revealed only at the shift
                      point so the component expands exactly as needed. -->
                 <StackPanel x:Name="ShiftApproachTerminal"
@@ -61,12 +61,12 @@
                                FontFamily="Segoe UI Symbol"
                                FontSize="24"
                                FontWeight="Bold"
-                               Foreground="{StaticResource HotBrush}"/>
+                               Foreground="{DynamicResource HotBrush}"/>
                     <TextBlock x:Name="ShiftUpText"
                                Text="UPSHIFT"
                                FontSize="14"
                                FontWeight="Bold"
-                               Foreground="{StaticResource HotBrush}"
+                               Foreground="{DynamicResource HotBrush}"
                                VerticalAlignment="Center"
                                Margin="9,0,0,0"/>
                 </StackPanel>
@@ -75,8 +75,8 @@
 
         <Border x:Name="ShiftDownPill"
                 Visibility="Collapsed"
-                Background="{StaticResource ShiftDownFillBrush}"
-                BorderBrush="{StaticResource ColdBrush}"
+                Background="{DynamicResource ShiftDownFillBrush}"
+                BorderBrush="{DynamicResource ColdBrush}"
                 BorderThickness="1"
                 CornerRadius="8"
                 Padding="12,7">
@@ -86,12 +86,12 @@
                            FontFamily="Segoe UI Symbol"
                            FontSize="24"
                            FontWeight="Bold"
-                           Foreground="{StaticResource ColdBrush}"/>
+                           Foreground="{DynamicResource ColdBrush}"/>
                 <TextBlock x:Name="ShiftDownText"
                            Text="DOWNSHIFT"
                            FontSize="14"
                            FontWeight="Bold"
-                           Foreground="{StaticResource ColdBrush}"
+                           Foreground="{DynamicResource ColdBrush}"
                            VerticalAlignment="Center"
                            Margin="9,0,0,0"/>
             </StackPanel>

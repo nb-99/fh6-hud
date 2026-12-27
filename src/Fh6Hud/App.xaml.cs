@@ -67,6 +67,7 @@ public partial class App : Application, IDisposable
         _panels.Add(new Panels.IntervalPanel(_state));
         _panels.Add(new Panels.SpeedoPanel(_state));
         _panels.Add(new Panels.LapPanel(_state));
+        _panels.Add(new Panels.SuspensionPanel(_state));
 
         foreach (var panel in _panels)
         {

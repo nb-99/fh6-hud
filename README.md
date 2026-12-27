@@ -74,7 +74,7 @@ races and shows a live delta to your best lap.
 | Move or resize a panel | Drag it, or drag its edge |
 | Pass clicks through to the game | `Ctrl+Alt+H`, or double-click the tray icon |
 | Open the menu | Right-click a panel or the tray icon |
-| Choose the tire compound, hide panels, reset timers, quit | In the menu |
+| Choose the tire compound, theme and opacity, hide panels, reset timers, quit | In the menu |
 
 The HUD hides while another app is in front of the game.
 

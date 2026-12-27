@@ -76,6 +76,19 @@ your best lap at the same distance (green ahead, red behind). The delta appears
 once the HUD has recorded a full lap. The panel shows only in races, and as a
 placeholder while click-through is off.
 
+## Suspension
+
+Hidden by default; switch it on under *Panels* in the menu when you tune springs
+or ride height.
+
+- **Travel bar** per corner: empty is fully extended, full is fully compressed.
+  It turns yellow when little travel is left.
+- **Bottom-outs** per corner: how often it used up all its travel. The corner
+  shows `BOTTOM` for a moment on each hit.
+
+The counts reset when you switch cars. After a tuning change, use *Reset
+bottom-out counts* in the menu.
+
 ## Speedometer
 
 Speed in km/h and the current gear.

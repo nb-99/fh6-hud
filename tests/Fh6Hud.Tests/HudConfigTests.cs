@@ -121,7 +121,7 @@ public class HudConfigTests : IDisposable
     {
         var config = HudConfig.Load(PathFor("missing-panels.json"));
 
-        Assert.Equal(7, config.Panels.Count);
+        Assert.Equal(8, config.Panels.Count);
         var tires = config.Panels[PanelKeys.Tires];
         Assert.Equal(0.20, tires.X);
         Assert.Equal(0.80, tires.Y);
@@ -141,7 +141,7 @@ public class HudConfigTests : IDisposable
         var config = HudConfig.Load(path);
 
         Assert.False(config.LoadFailed);
-        Assert.Equal(7, config.Panels.Count);
+        Assert.Equal(8, config.Panels.Count);
         Assert.Equal(0.5, config.Panels[PanelKeys.Engine].X);
         Assert.Equal(0.20, config.Panels[PanelKeys.Tires].X); // default filled in
     }
@@ -163,16 +163,16 @@ public class HudConfigTests : IDisposable
     }
 
     [Fact]
-    public void Load_MissingFile_DefaultsKeepPanelsVisibleAndUnscaled()
+    public void Load_MissingFile_DefaultsShowPanelsUnscaled_ExceptSuspension()
     {
         var config = HudConfig.Load(PathFor("defaults-presentation.json"));
 
         Assert.Equal(10.0, config.IdleHideSeconds);
-        foreach (var placement in config.Panels.Values)
+        foreach (var (key, placement) in config.Panels)
         {
             Assert.Equal(1.0, placement.Scale);
-            Assert.False(placement.Hidden);
-            Assert.False(placement.AutoHide);
+            Assert.Equal(key == PanelKeys.Suspension, placement.Hidden);
+            Assert.Equal(key is not (PanelKeys.Status or PanelKeys.ShiftCue), placement.AutoHide);
         }
     }
 
@@ -286,6 +286,38 @@ public class HudConfigTests : IDisposable
         var placement = new PanelPlacement { IdleHideSeconds = perPanel };
 
         Assert.Equal(expected, placement.EffectiveIdleHideSeconds(global));
+    }
+
+    [Theory]
+    [InlineData(null, 0.6, 0.6)]
+    [InlineData(0.3, 0.6, 0.3)]
+    [InlineData(0.0, 0.6, PanelPlacement.MinBackgroundOpacity)]
+    [InlineData(null, 7.0, 1.0)]
+    public void EffectiveBackgroundOpacity_UsesOverrideElseGlobal(double? perPanel, double global, double expected)
+    {
+        var placement = new PanelPlacement { BackgroundOpacity = perPanel };
+
+        Assert.Equal(expected, placement.EffectiveBackgroundOpacity(global));
+    }
+
+    [Fact]
+    public void Save_RoundTripsThemeAndOpacity()
+    {
+        var path = PathFor("theme.json");
+        var config = HudConfig.Load(path);
+        Assert.Equal("Default", config.Theme);
+        Assert.Equal(0.9, config.BackgroundOpacity);
+
+        config.Theme = "Carbon";
+        config.BackgroundOpacity = 0.6;
+        config.Panels[PanelKeys.Speedo].BackgroundOpacity = 0.4;
+        config.Save(path);
+
+        var reloaded = HudConfig.Load(path);
+        Assert.Equal("Carbon", reloaded.Theme);
+        Assert.Equal(0.6, reloaded.BackgroundOpacity);
+        Assert.Equal(0.4, reloaded.Panels[PanelKeys.Speedo].BackgroundOpacity);
+        Assert.Null(reloaded.Panels[PanelKeys.Tires].BackgroundOpacity);
     }
 
     [Theory]

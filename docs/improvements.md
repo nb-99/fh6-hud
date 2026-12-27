@@ -27,8 +27,7 @@ must land first.
 | ID | Item |
 | --- | --- |
 | DATA-6 | Verify tire temperature ranges |
-| UI-14 – UI-16 | Settings window, layout mode, themes |
-| FEAT-4 | Suspension |
+| UI-14, UI-15 | Settings window, layout mode |
 | DIST-1 | Update check, first-run connection check |
 
 ---
@@ -128,6 +127,9 @@ must land first.
     `IdleHideSeconds` with a global fallback), resized by dragging an edge,
     and moved by dragging; position, scale, and visibility persist in
     `config.json`.
+  - Auto-hide is on by default (it was off, so panels stayed up in the tuning
+    menu until switched on one by one); *All panels* in the menu switches it
+    for every panel.
 
 - [x] **UI-10 — Power curve axis markers** *(S, from TODO.md, done in PR #23)*
   - RPM and PS grid lines with labels behind the power curve, so a
@@ -181,7 +183,16 @@ must land first.
     set of panels. The power curve stays visible while driving, so the
     engine panel is not split.
 
-- [ ] **UI-16 — Themes** *(M, wave 2)*
+- [x] **UI-16 — Themes** *(M, wave 2)*
+  - **Status:** Done. Five themes (Default, Carbon, Violet, Color-blind safe,
+    High contrast) and a background opacity, global with per-panel overrides,
+    in the menu and applied at once. `HudTheme` holds the colors,
+    `ThemeBrushes` gives each panel its own brushes and recolors them.
+  - Tests simulate protanopia and deuteranopia to check that the
+    color-blind-safe states stay apart, and check text contrast per theme.
+  - Rendered over snow white: fine at 75%, grey labels are gone at 45%.
+  - Brushes set by a `Style` are frozen by WPF and throw on a theme change;
+    set them on the element (the tire panel's limit tick did this).
   - A few preset themes plus accessibility themes: a color-blind-safe
     palette (tire states and shift lights rely on red/green/yellow today),
     high contrast, and global and per-panel opacity. Move all brushes in
@@ -448,7 +459,14 @@ must land first.
     (`AngularVelocityY`) against steering input. Could live in the grip
     panel.
 
-- [ ] **FEAT-4 — Suspension panel** *(M)*
+- [x] **FEAT-4 — Suspension panel** *(M)*
+  - **Status:** Done, not yet driven in the game. Hidden by default, since it
+    is a tuning aid and the screen is full enough. A corner counts at 98%
+    travel and again only after dropping below 93%; `--debug` logs every hit
+    (`suspension bottomed travel=…`) to check those limits from a drive.
+  - The HUD draws about 40 frames per second but receives 60 packets, so the
+    counter reads every packet from a queue; the other trackers still see only
+    the latest packet per frame.
   - Per-corner travel bars from `NormalizedSuspensionTravel*` and a
     bottoming-out counter (travel at ~1.0) per corner, resettable. A key
     tuning aid for spring and ride-height changes.
@@ -640,9 +658,9 @@ Wave 2 (2026-12-20), proposed order:
 2. **Quick wins:** FUNC-13, UI-11, UI-13, FEAT-5 are done; UI-12 and
    FEAT-6 are done in PR #30.
 3. **New panels:** FEAT-2 + FEAT-3 (grip, under/oversteer) are done in
-   PR #31, FEAT-1 (laps) in PR #33; FEAT-4 (suspension) is open.
-4. **Configuration:** FUNC-15 is done in PR #33; UI-14, UI-15, UI-16 are
-   open (UI-14 first: the others need a settings home). Revisit ARCH-2 here,
+   PR #31, FEAT-1 (laps) in PR #33; FEAT-4 (suspension) is done.
+4. **Configuration:** FUNC-15 is done in PR #33, UI-16 is done; UI-14 and
+   UI-15 are open (UI-14 first: layout mode needs a settings home). Revisit ARCH-2 here,
    since the UI grows.
 5. **Release polish:** DOC-1 is done; DIST-1 and DATA-6 are open.
 6. **Deferred:** FUNC-14, DATA-7, FEAT-7 – FEAT-11, FEAT-13.

@@ -47,6 +47,7 @@ public abstract class PanelWindow : Window
     private bool _hiddenLastFrame;
 
     private readonly ScaleTransform _scale;
+    private readonly ThemeBrushes _theme;
     private PanelActivityTracker? _activity;
     private ResizeEdge? _resizeEdge;
     private Point _resizePointerStart;
@@ -59,6 +60,7 @@ public abstract class PanelWindow : Window
 
         double scale = PanelPlacement.ClampScale(State.Config.Panels[PanelKey].Scale);
         _scale = new ScaleTransform(scale, scale);
+        _theme = new ThemeBrushes(Resources, State.Theme, BackgroundOpacity);
 
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
@@ -88,6 +90,9 @@ public abstract class PanelWindow : Window
     protected HudState State { get; }
 
     protected string PanelKey { get; }
+
+    private double BackgroundOpacity =>
+        State.Config.Panels[PanelKey].EffectiveBackgroundOpacity(State.Config.BackgroundOpacity);
 
     /// <summary>
     /// False for panels the user must never hide. The status panel keeps the
@@ -296,6 +301,7 @@ public abstract class PanelWindow : Window
     /// <summary>Per-frame entry point called from the App frame timer, after HudState.Tick.</summary>
     public void RenderTick()
     {
+        _theme.Apply(State.Theme, BackgroundOpacity);
         bool live = State.Live;
         bool traceTransition = _lastRenderTraceLive != live;
         if (traceTransition)
