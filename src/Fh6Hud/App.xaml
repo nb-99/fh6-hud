@@ -3,33 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Fh6Hud">
     <Application.Resources>
-        <SolidColorBrush x:Key="PanelBrush" Color="#E60F1722"/>
-        <SolidColorBrush x:Key="PanelBorderBrush" Color="#663D5267"/>
-        <SolidColorBrush x:Key="CardBrush" Color="#B8293645"/>
-        <SolidColorBrush x:Key="CardBorderBrush" Color="#663D5267"/>
-        <SolidColorBrush x:Key="DividerBrush" Color="#663D5267"/>
-        <SolidColorBrush x:Key="ProgressTrackBrush" Color="#66202B3A"/>
-        <LinearGradientBrush x:Key="RedlineBrush" StartPoint="0,0" EndPoint="1,0">
-            <GradientStop Color="#FFE066" Offset="0"/>
-            <GradientStop Color="#FF9500" Offset="0.5"/>
-            <GradientStop Color="#FF5C5C" Offset="1"/>
-        </LinearGradientBrush>
-        <SolidColorBrush x:Key="TextBrush" Color="#F2F6FA"/>
-        <SolidColorBrush x:Key="SecondaryBrush" Color="#C1CEDB"/>
-        <SolidColorBrush x:Key="MutedBrush" Color="#8796A8"/>
-        <SolidColorBrush x:Key="DimBrush" Color="#8796A8"/>
-        <SolidColorBrush x:Key="AccentBrush" Color="#39D0FF"/>
-        <SolidColorBrush x:Key="ColdBrush" Color="#4CB8FF"/>
-        <SolidColorBrush x:Key="OkBrush" Color="#50E3A4"/>
-        <SolidColorBrush x:Key="HotBrush" Color="#FF6B6B"/>
-        <SolidColorBrush x:Key="ReadyBrush" Color="#8796A8"/>
-        <SolidColorBrush x:Key="TimingBrush" Color="#FFC857"/>
-        <SolidColorBrush x:Key="DoneBrush" Color="#50E3A4"/>
-        <SolidColorBrush x:Key="ShiftDownFillBrush" Color="#594CB8FF"/>
-        <SolidColorBrush x:Key="ShiftLightInactiveBrush" Color="#3E4D63"/>
-        <SolidColorBrush x:Key="ShiftLightYellowBrush" Color="#FFC857"/>
-        <SolidColorBrush x:Key="ShiftLightOrangeBrush" Color="#FF9500"/>
-        <SolidColorBrush x:Key="ShiftLightRedBrush" Color="#FF5C5C"/>
+        <!-- Brushes come from the selected theme, per panel: see ThemeBrushes.cs. -->
         <FontFamily x:Key="DigitFont">Consolas</FontFamily>
     </Application.Resources>
 </Application>

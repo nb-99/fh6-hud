@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net.Sockets;
 using Fh6Hud.Telemetry;
@@ -12,9 +13,9 @@ namespace Fh6Hud;
 /// their slice via <c>PanelWindow.RenderTick</c>.
 /// </summary>
 /// <remarks>
-/// Listener callbacks arrive on a background thread — only the latest-packet
-/// reference crosses threads (atomic reference assignment), exactly like the
-/// previous single-window version.
+/// Listener callbacks arrive on a background thread. Only the latest-packet
+/// reference (atomic assignment) and the queue for <see cref="Suspension"/>
+/// cross threads.
 /// </remarks>
 public sealed class HudState : IDisposable
 {
@@ -26,6 +27,11 @@ public sealed class HudState : IDisposable
     // The frame loop runs faster than telemetry arrives; each packet is a new
     // object, so this keeps one packet from counting as several samples.
     private Fh6Packet? _lastSample;
+
+    // The UI can draw fewer frames than packets arrive (about 40 to 60 per
+    // second), and a bottom-out can last a single packet, so the suspension
+    // counter gets every packet instead of the latest one.
+    private readonly ConcurrentQueue<Fh6Packet> _suspensionPackets = new();
 
     private Fh6Packet? _lastLapSample;
     private uint _lastLapLogMs;
@@ -67,6 +73,9 @@ public sealed class HudState : IDisposable
 
     /// <summary>Per-wheel grip states and the understeer/oversteer balance.</summary>
     public GripAnalyzer Grip { get; } = new();
+
+    /// <summary>Suspension travel and bottom-out counts per corner.</summary>
+    public SuspensionTracker Suspension { get; } = new();
 
     /// <summary>
     /// Manual resets of the learned car data, as UI-agnostic commands so the
@@ -150,6 +159,7 @@ public sealed class HudState : IDisposable
         {
             // A full-throttle run must not span a menu or loading screen.
             PowerCurve.EndRun();
+            _suspensionPackets.Clear();
             return; // timers hold: Update() is not called while there is no live data
         }
 
@@ -157,8 +167,10 @@ public sealed class HudState : IDisposable
         {
             _lastCarOrdinal = packet.CarOrdinal;
             Learned.ResetAll();
+            Suspension.Reset();
         }
 
+        UpdateSuspension(packet.CarOrdinal);
         PowerCurve.Configure(packet.EngineMaxRpm);
         PowerCurve.Observe(packet);
         if (!ReferenceEquals(packet, _lastSample))
@@ -191,6 +203,25 @@ public sealed class HudState : IDisposable
 
         Timers = timers;
         UnknownTimers = unknown;
+    }
+
+    /// <summary>Feeds the packets received since the last frame, without those of menus or a previous car.</summary>
+    private void UpdateSuspension(int carOrdinal)
+    {
+        while (_suspensionPackets.TryDequeue(out var packet))
+        {
+            if (packet.IsRaceOn != 0
+                && packet.CarOrdinal == carOrdinal
+                && Suspension.Update(packet)
+                && HudLog.Enabled)
+            {
+                HudLog.Debug(string.Create(CultureInfo.InvariantCulture,
+                    $"suspension bottomed travel={Suspension.FrontLeft.Travel:F3}/{Suspension.FrontRight.Travel:F3}/" +
+                    $"{Suspension.RearLeft.Travel:F3}/{Suspension.RearRight.Travel:F3} " +
+                    $"count={Suspension.FrontLeft.BottomOuts}/{Suspension.FrontRight.BottomOuts}/" +
+                    $"{Suspension.RearLeft.BottomOuts}/{Suspension.RearRight.BottomOuts} speed={packet.SpeedKmh:F0}"));
+            }
+        }
     }
 
     private void UpdateTimers(Fh6Packet packet)
@@ -266,6 +297,28 @@ public sealed class HudState : IDisposable
         Config.Save();
     }
 
+    /// <summary>The selected color theme; an unknown name in the config falls back to the default.</summary>
+    public HudTheme Theme => HudTheme.Find(Config.Theme) ?? HudTheme.Default;
+
+    public void ApplyTheme(HudTheme theme)
+    {
+        Config.Theme = theme.Name;
+        Config.Save();
+    }
+
+    public void SetBackgroundOpacity(double opacity)
+    {
+        Config.BackgroundOpacity = opacity;
+        Config.Save();
+    }
+
+    /// <summary>Overrides the background opacity of one panel; null follows the global setting again.</summary>
+    public void SetPanelBackgroundOpacity(string key, double? opacity)
+    {
+        Config.Panels[key].BackgroundOpacity = opacity;
+        Config.Save();
+    }
+
     public void ResetTimers()
     {
         foreach (var timer in Timers)
@@ -285,6 +338,19 @@ public sealed class HudState : IDisposable
     {
         var placement = Config.Panels[key];
         placement.AutoHide = !placement.AutoHide;
+        Config.Save();
+    }
+
+    /// <summary>Switches auto-hide on for all given panels, or off when it is already on for all.</summary>
+    public void ToggleAutoHideAll(IEnumerable<string> keys)
+    {
+        var placements = keys.Select(key => Config.Panels[key]).ToList();
+        bool enable = !placements.All(p => p.AutoHide);
+        foreach (var placement in placements)
+        {
+            placement.AutoHide = enable;
+        }
+
         Config.Save();
     }
 
@@ -314,6 +380,7 @@ public sealed class HudState : IDisposable
 
     private void OnPacketReceived(object? sender, Fh6Packet packet)
     {
+        _suspensionPackets.Enqueue(packet);
         Latest = packet;
         LastPacketAtUtc = DateTime.UtcNow;
     }

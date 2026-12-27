@@ -1,0 +1,43 @@
+<fh6:PanelWindow x:Class="Fh6Hud.Panels.SuspensionPanel"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:fh6="clr-namespace:Fh6Hud"
+                 xmlns:panels="clr-namespace:Fh6Hud.Panels"
+                 Title="FH6 HUD Suspension">
+    <Border Background="{DynamicResource PanelBrush}"
+            BorderBrush="{DynamicResource PanelBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="11"
+            Padding="14,13">
+        <StackPanel>
+            <Grid>
+                <TextBlock Text="SUSPENSION"
+                           Foreground="{DynamicResource TextBrush}"
+                           FontSize="13"
+                           FontWeight="Bold"/>
+                <TextBlock Text="BOTTOM-OUTS"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource MutedBrush}"
+                           FontSize="11"
+                           FontWeight="Bold"/>
+            </Grid>
+            <Grid Margin="0,10,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="9"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <panels:SuspensionCorner x:Name="FrontLeft" Label="FL"/>
+                <panels:SuspensionCorner x:Name="FrontRight" Label="FR" Grid.Column="2"/>
+                <panels:SuspensionCorner x:Name="RearLeft" Label="RL" Grid.Row="2"/>
+                <panels:SuspensionCorner x:Name="RearRight" Label="RR" Grid.Row="2" Grid.Column="2"/>
+            </Grid>
+        </StackPanel>
+    </Border>
+</fh6:PanelWindow>

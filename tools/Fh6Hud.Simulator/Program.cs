@@ -71,7 +71,7 @@ public static class Program
                 case "--seconds" when i + 1 < args.Length: seconds = double.Parse(args[++i], CultureInfo.InvariantCulture); break;
                 case "--scenario" when i + 1 < args.Length: scenario = args[++i]; break;
                 case "--help":
-                    Console.WriteLine("Usage: Fh6Hud.Simulator [--port 45000] [--rate 60] [--seconds 30] [--scenario cruise|launch|grip|race]");
+                    Console.WriteLine("Usage: Fh6Hud.Simulator [--port 45000] [--rate 60] [--seconds 30] [--scenario cruise|launch|grip|race|bumps]");
                     return 0;
             }
         }
@@ -130,6 +130,7 @@ public static class Program
                 break;
 
             case "grip":
+            case "bumps":
                 speed = 30f;
                 fl = fr = rl = rr = 80f;
                 break;
@@ -170,17 +171,43 @@ public static class Program
             .PowerWatts(power)
             .TorqueNm(450f)
             .TireTempC(fl, fr, rl, rr)
+            .SuspensionTravel(Travel(t, 0), Travel(t, 1.3), Travel(t, 2.1), Travel(t, 3.7))
             .Accel(255)
             .Gear((byte)gear);
 
         return (scenario switch
         {
             "grip" => ApplyGripPhase(builder, t),
+            "bumps" => ApplyBumps(builder, t),
             "race" => ApplyRace(builder, t % RaceCycleSeconds),
             // The launch scenario ends each pull by braking to a stop.
             "launch" when t % 10.0 >= 8.5 => builder.Accel(0).Brake(255),
             _ => builder,
         }).Build();
+    }
+
+    /// <summary>Suspension on a slightly uneven road, moving around half travel.</summary>
+    private static float Travel(double t, double phase) =>
+        (float)(0.5 + 0.08 * Math.Sin(t * 7 + phase) + 0.04 * Math.Sin(t * 23 + phase * 2));
+
+    /// <summary>
+    /// A bump every 2 s that uses up the travel: the front axle first, then the
+    /// rear 0.2 s later. Every second bump only hits the left side.
+    /// </summary>
+    private static Fh6PacketBuilder ApplyBumps(Fh6PacketBuilder builder, double t)
+    {
+        double front = t % 2.0;
+        double rear = front - 0.2;
+        bool leftOnly = (int)(t / 2.0) % 2 == 1;
+        float Hit(double since, double phase, bool hit) =>
+            hit && since is >= 0 and < 0.2
+                ? Math.Clamp(0.5f + 0.6f * (float)Math.Sin(since / 0.2 * Math.PI), 0f, 1f)
+                : Travel(t, phase);
+        return builder.SuspensionTravel(
+            Hit(front, 0, hit: true),
+            Hit(front, 1.3, !leftOnly),
+            Hit(rear, 2.1, hit: true),
+            Hit(rear, 3.7, !leftOnly));
     }
 
     // Three laps of about 12 s with changing speed (lap 2 is slower, lap 3

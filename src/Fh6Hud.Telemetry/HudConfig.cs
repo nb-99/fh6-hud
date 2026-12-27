@@ -10,6 +10,7 @@ namespace Fh6Hud;
 public sealed class HudConfig
 {
     public const string FileName = "config.json";
+    public const double DefaultBackgroundOpacity = 0.9;
 
     /// <summary>
     /// Folder for config.json and hud.log: %APPDATA%\Fh6Hud, so a downloaded
@@ -43,6 +44,15 @@ public sealed class HudConfig
 
     /// <summary>Selected tire compound preset name (see Telemetry/TireCompound.cs).</summary>
     public string TireCompound { get; set; } = "Rally";
+
+    /// <summary>Selected color theme (see <see cref="HudTheme"/>).</summary>
+    public string Theme { get; set; } = HudTheme.Default.Name;
+
+    /// <summary>
+    /// Opacity of the panel and card backgrounds (0.1-1); text and bars stay
+    /// solid. <see cref="PanelPlacement.BackgroundOpacity"/> overrides it per panel.
+    /// </summary>
+    public double BackgroundOpacity { get; set; } = DefaultBackgroundOpacity;
 
     /// <summary>
     /// Seconds without a change in a panel's own telemetry before a panel with
@@ -79,25 +89,32 @@ public sealed class HudConfig
         Justification = "Dictionary is the JSON-serialized config surface; callers use the indexer and key set from PanelKeys, and the concrete type keeps STJ behavior explicit.")]
     public Dictionary<string, PanelPlacement> Panels { get; set; } = CreateDefaultPanels();
 
-    /// <summary>First-run layout, as fractions of the work area.</summary>
+    /// <summary>
+    /// First-run layout, as fractions of the work area. Panels hide while their
+    /// data is idle (e.g. in the tuning menu), except the status panel and the
+    /// shift cue, which only appears when there is a cue.
+    /// </summary>
     [SuppressMessage("Meziantou.Analyzer", "MA0016",
         Justification = "Returned as the concrete Dictionary so the serializer and callers agree on one type; the abstraction adds no value here.")]
     public static Dictionary<string, PanelPlacement> CreateDefaultPanels() => new(StringComparer.Ordinal)
     {
         // Tires bottom-left, 20% in from the left and bottom edges.
-        [PanelKeys.Tires] = new() { X = 0.20, Y = 0.80, Anchor = PanelAnchor.BottomLeft, IdleHideSeconds = 2.0 },
+        [PanelKeys.Tires] = new() { X = 0.20, Y = 0.80, Anchor = PanelAnchor.BottomLeft, AutoHide = true, IdleHideSeconds = 2.0 },
         // Engine/RPM bottom-right, right edge at 80% of the screen width.
-        [PanelKeys.Engine] = new() { X = 0.80, Y = 0.80, Anchor = PanelAnchor.BottomRight },
+        [PanelKeys.Engine] = new() { X = 0.80, Y = 0.80, Anchor = PanelAnchor.BottomRight, AutoHide = true },
         // Interval timers on the right edge at 25% of the screen height...
-        [PanelKeys.Intervals] = new() { X = 1.00, Y = 0.25, Anchor = PanelAnchor.TopRight },
+        [PanelKeys.Intervals] = new() { X = 1.00, Y = 0.25, Anchor = PanelAnchor.TopRight, AutoHide = true },
         // ...with the speedometer below them.
-        [PanelKeys.Speedo] = new() { X = 1.00, Y = 0.42, Anchor = PanelAnchor.TopRight },
+        [PanelKeys.Speedo] = new() { X = 1.00, Y = 0.42, Anchor = PanelAnchor.TopRight, AutoHide = true },
         // Status line and hints bottom-middle.
         [PanelKeys.Status] = new() { X = 0.50, Y = 0.92, Anchor = PanelAnchor.BottomCenter },
         // Live shift cue centered in the driver's field of view.
         [PanelKeys.ShiftCue] = new() { X = 0.50, Y = 0.50, Anchor = PanelAnchor.Center },
         // Lap times on the left edge, above the tires.
-        [PanelKeys.Laps] = new() { X = 0.00, Y = 0.30, Anchor = PanelAnchor.TopLeft },
+        [PanelKeys.Laps] = new() { X = 0.00, Y = 0.30, Anchor = PanelAnchor.TopLeft, AutoHide = true },
+        // Suspension bottom-left, beside the tires. Hidden until switched on in
+        // the menu: it is a tuning aid, and the screen is full enough without it.
+        [PanelKeys.Suspension] = new() { X = 0.00, Y = 0.80, Anchor = PanelAnchor.BottomLeft, Hidden = true, AutoHide = true },
     };
 
     [JsonIgnore]

@@ -157,6 +157,23 @@ public sealed class PanelWindowDragTests
             Assert.Equal(Visibility.Visible, result.LapsAndTimers.InRace);
             Assert.Equal("LAP 2", result.LapsAndTimers.LapText);
 
+            // Themes and opacity (UI-16) recolor open panels without a restart.
+            Assert.Equal("#E60F1722", result.Theme.DefaultPanel);
+            Assert.Equal("#99141414", result.Theme.ThemedPanel);
+            Assert.Equal("#4C141414", result.Theme.OverriddenPanel);
+            Assert.Equal("#FFF5F5F5", result.Theme.ThemedText);
+
+            // Tires hide by default in the tuning menu, although they still cool down.
+            Assert.Equal(Visibility.Visible, result.IdleTires.Driving);
+            Assert.Equal(Visibility.Collapsed, result.IdleTires.Idle);
+
+            // Suspension panel (FEAT-4).
+            Assert.Equal("1", result.Suspension.BottomedCount);
+            Assert.Equal("BOTTOM", result.Suspension.BottomedState);
+            Assert.Equal("0", result.Suspension.OtherCount);
+            Assert.Equal(54, result.Suspension.HalfBarWidth, 0.1);
+            Assert.Equal("0", result.Suspension.CountAfterReset);
+
             var presentation = result.Presentation;
             Assert.Equal(Visibility.Visible, presentation.ShownAtStart);
             Assert.Equal(Visibility.Collapsed, presentation.ManualHidden);
@@ -323,12 +340,133 @@ public sealed class PanelWindowDragTests
                 RenderLearningIndicator(),
                 RenderGrip(),
                 RenderLapsAndTimers(configPath),
+                RecolorPanel(configPath),
+                RenderSuspension(configPath),
+                IdleTires(),
                 presentation);
         }
         finally
         {
             app.Shutdown();
         }
+    }
+
+    private static ThemeResult RecolorPanel(string configPath)
+    {
+        var state = new HudState();
+        state.Initialize(portOverride: 0, configPath: configPath);
+        var panel = new SpeedoPanel(state);
+        var background = (Border)panel.Content;
+        var speed = (TextBlock)panel.FindName("SpeedText")!;
+        string defaultPanel = background.Background.ToString();
+
+        // Every panel, shown: WPF freezes some brushes (e.g. those set by a
+        // style) only once a window is laid out, and recoloring those throws.
+        PanelWindow[] others =
+        [
+            new TirePanel(state), new EnginePanel(state), new ShiftCuePanel(state), new IntervalPanel(state),
+            new LapPanel(state), new SuspensionPanel(state), new StatusPanel(state),
+        ];
+        SetLiveState(state, CreatePacket(gear: 1, rpm: 4000f, accel: 0));
+        foreach (var key in state.Config.Panels.Keys)
+        {
+            state.Config.Panels[key].Hidden = false;
+        }
+
+        foreach (var other in others)
+        {
+            other.Show();
+            other.RenderTick();
+            SettleWindow(other);
+        }
+
+        state.ApplyTheme(HudTheme.Find("Carbon")!);
+        state.SetBackgroundOpacity(0.6);
+        panel.RenderTick();
+        string themedPanel = background.Background.ToString();
+        foreach (var other in others)
+        {
+            other.RenderTick();
+            other.Close();
+        }
+
+        state.SetPanelBackgroundOpacity(PanelKeys.Speedo, 0.3);
+        panel.RenderTick();
+        var result = new ThemeResult(
+            defaultPanel, themedPanel, background.Background.ToString(), speed.Foreground.ToString());
+        panel.Close();
+        state.Dispose();
+        return result;
+    }
+
+    private static IdleTireResult IdleTires()
+    {
+        // A config path without a file: the first-run defaults.
+        var state = new HudState();
+        state.Initialize(portOverride: 0, configPath: Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".json"));
+        state.Config.Panels[PanelKeys.Tires].IdleHideSeconds = 0.1;
+        var panel = new TirePanel(state);
+        panel.Show();
+        Visibility Render(float speed, float temp)
+        {
+            SetLiveState(state, Fh6Packet.Parse(new Fh6PacketBuilder()
+                .IsRaceOn(1)
+                .RollingAt(speed)
+                .TireTempC(temp, temp, temp, temp)
+                .Build())!);
+            panel.RenderTick();
+            return panel.Visibility;
+        }
+
+        var driving = Render(30f, 90f);
+        Render(0f, 88f);
+        Thread.Sleep(150);
+        var idle = Render(0f, 80f);
+        panel.Close();
+        state.Dispose();
+        return new IdleTireResult(driving, idle);
+    }
+
+    private static SuspensionResult RenderSuspension(string configPath)
+    {
+        var state = new HudState();
+        state.Initialize(portOverride: 0, configPath: configPath);
+        state.Config.Panels[PanelKeys.Suspension].Hidden = false;
+        var panel = new SuspensionPanel(state);
+        T Part<T>(string corner, string name) =>
+            (T)((SuspensionCorner)panel.FindName(corner)!).FindName(name)!;
+
+        // The hit is in the middle one of three packets that arrive between two
+        // UI frames: it must count although the frame only sees the last one.
+        using (var game = new System.Net.Sockets.UdpClient())
+        {
+            var hud = new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, state.Listener!.Port);
+            foreach (var (timestamp, travel) in new[] { (1000u, 0.5f), (1016u, 1f), (1032u, 0.5f) })
+            {
+                game.Send(new Fh6PacketBuilder()
+                    .IsRaceOn(1)
+                    .TimestampMs(timestamp)
+                    .SuspensionTravel(travel, 0.5f, 0.5f, 0.5f)
+                    .Build(), hud);
+            }
+
+            Assert.True(SpinWait.SpinUntil(() => state.Latest?.TimestampMs == 1032, TimeSpan.FromSeconds(5)));
+        }
+
+        state.Tick();
+        panel.RenderTick();
+        string bottomedCount = Part<TextBlock>("FrontLeft", "CountText").Text;
+        string bottomedState = Part<TextBlock>("FrontLeft", "StateText").Text;
+        string otherCount = Part<TextBlock>("FrontRight", "CountText").Text;
+        double halfBarWidth = Part<Shapes.Rectangle>("FrontRight", "Bar").Width;
+
+        state.Suspension.Reset();
+        panel.RenderTick();
+        var result = new SuspensionResult(
+            bottomedCount, bottomedState, otherCount, halfBarWidth, Part<TextBlock>("FrontLeft", "CountText").Text);
+        panel.Close();
+        state.Dispose();
+        return result;
     }
 
     private static DragResult RaiseMouseDrag(string configPath)
@@ -1141,7 +1279,26 @@ public sealed class PanelWindowDragTests
         LearningIndicatorResult LearningIndicator,
         GripResult Grip,
         LapsAndTimersResult LapsAndTimers,
+        ThemeResult Theme,
+        SuspensionResult Suspension,
+        IdleTireResult IdleTires,
         PresentationResult Presentation);
+
+    private readonly record struct IdleTireResult(Visibility Driving, Visibility Idle);
+
+    private readonly record struct ThemeResult(
+        string DefaultPanel,
+        string ThemedPanel,
+        string OverriddenPanel,
+        string ThemedText);
+
+    [StructLayout(LayoutKind.Auto)]
+    private readonly record struct SuspensionResult(
+        string BottomedCount,
+        string BottomedState,
+        string OtherCount,
+        double HalfBarWidth,
+        string CountAfterReset);
 
     private readonly record struct LapsAndTimersResult(
         int TimerRows,

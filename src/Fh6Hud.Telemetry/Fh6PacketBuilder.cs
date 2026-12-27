@@ -106,6 +106,16 @@ public sealed class Fh6PacketBuilder
         return this;
     }
 
+    /// <summary>Normalized suspension travel; 0 = fully extended, 1 = fully compressed.</summary>
+    public Fh6PacketBuilder SuspensionTravel(float frontLeft, float frontRight, float rearLeft, float rearRight)
+    {
+        WriteF32(68, frontLeft);
+        WriteF32(72, frontRight);
+        WriteF32(76, rearLeft);
+        WriteF32(80, rearRight);
+        return this;
+    }
+
     /// <summary>Yaw rate (AngularVelocityY) in rad/s, positive = turning right.</summary>
     public Fh6PacketBuilder YawRate(float value)
     {

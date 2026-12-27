@@ -9,11 +9,10 @@
             <Setter Property="Width" Value="2"/>
             <Setter Property="HorizontalAlignment" Value="Left"/>
             <Setter Property="Margin" Value="71,0,0,0"/>
-            <Setter Property="Fill" Value="{StaticResource TextBrush}"/>
         </Style>
     </fh6:PanelWindow.Resources>
-    <Border Background="{StaticResource PanelBrush}"
-            BorderBrush="{StaticResource PanelBorderBrush}"
+    <Border Background="{DynamicResource PanelBrush}"
+            BorderBrush="{DynamicResource PanelBorderBrush}"
             BorderThickness="1"
             CornerRadius="11"
             Padding="14,13">
@@ -21,14 +20,14 @@
             <Grid>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="TIRES"
-                               Foreground="{StaticResource TextBrush}"
+                               Foreground="{DynamicResource TextBrush}"
                                FontSize="13"
                                FontWeight="Bold"/>
                     <TextBlock x:Name="CompoundText"
                                Text="--"
                                Margin="8,0,0,0"
                                VerticalAlignment="Center"
-                               Foreground="{StaticResource AccentBrush}"
+                               Foreground="{DynamicResource AccentBrush}"
                                FontSize="11"
                                FontWeight="Bold"/>
                 </StackPanel>
@@ -51,93 +50,93 @@
                 </Grid.RowDefinitions>
 
                 <Border x:Name="FrontLeftCard" Grid.Row="0" Grid.Column="0"
-                        Background="{StaticResource CardBrush}"
-                        BorderBrush="{StaticResource CardBorderBrush}"
+                        Background="{DynamicResource CardBrush}"
+                        BorderBrush="{DynamicResource CardBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="8"
                         Padding="9,5,9,7">
                     <StackPanel>
                         <Grid>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="FL" Foreground="{StaticResource AccentBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <TextBlock Text="FL" Foreground="{DynamicResource AccentBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
                                 <TextBlock x:Name="FrontLeftState" FontSize="12" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <TextBlock x:Name="FrontLeftTemp" Text="--°" HorizontalAlignment="Right" FontFamily="{StaticResource DigitFont}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource MutedBrush}"/>
+                            <TextBlock x:Name="FrontLeftTemp" Text="--°" HorizontalAlignment="Right" FontFamily="{StaticResource DigitFont}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/>
                         </Grid>
-                        <Grid Width="108" Height="10" Margin="0,4,0,0" Background="{StaticResource ProgressTrackBrush}">
+                        <Grid Width="108" Height="10" Margin="0,4,0,0" Background="{DynamicResource ProgressTrackBrush}">
                             <Rectangle x:Name="FrontLeftBar" Width="0" HorizontalAlignment="Left"/>
-                            <Rectangle Style="{StaticResource LimitTick}"/>
+                            <Rectangle Style="{StaticResource LimitTick}" Fill="{DynamicResource TextBrush}"/>
                         </Grid>
                     </StackPanel>
                 </Border>
 
                 <Border x:Name="FrontRightCard" Grid.Row="0" Grid.Column="2"
-                        Background="{StaticResource CardBrush}"
-                        BorderBrush="{StaticResource CardBorderBrush}"
+                        Background="{DynamicResource CardBrush}"
+                        BorderBrush="{DynamicResource CardBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="8"
                         Padding="9,5,9,7">
                     <StackPanel>
                         <Grid>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="FR" Foreground="{StaticResource AccentBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <TextBlock Text="FR" Foreground="{DynamicResource AccentBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
                                 <TextBlock x:Name="FrontRightState" FontSize="12" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <TextBlock x:Name="FrontRightTemp" Text="--°" HorizontalAlignment="Right" FontFamily="{StaticResource DigitFont}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource MutedBrush}"/>
+                            <TextBlock x:Name="FrontRightTemp" Text="--°" HorizontalAlignment="Right" FontFamily="{StaticResource DigitFont}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/>
                         </Grid>
-                        <Grid Width="108" Height="10" Margin="0,4,0,0" Background="{StaticResource ProgressTrackBrush}">
+                        <Grid Width="108" Height="10" Margin="0,4,0,0" Background="{DynamicResource ProgressTrackBrush}">
                             <Rectangle x:Name="FrontRightBar" Width="0" HorizontalAlignment="Left"/>
-                            <Rectangle Style="{StaticResource LimitTick}"/>
+                            <Rectangle Style="{StaticResource LimitTick}" Fill="{DynamicResource TextBrush}"/>
                         </Grid>
                     </StackPanel>
                 </Border>
 
                 <Border x:Name="RearLeftCard" Grid.Row="2" Grid.Column="0"
-                        Background="{StaticResource CardBrush}"
-                        BorderBrush="{StaticResource CardBorderBrush}"
+                        Background="{DynamicResource CardBrush}"
+                        BorderBrush="{DynamicResource CardBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="8"
                         Padding="9,5,9,7">
                     <StackPanel>
                         <Grid>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="RL" Foreground="{StaticResource AccentBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <TextBlock Text="RL" Foreground="{DynamicResource AccentBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
                                 <TextBlock x:Name="RearLeftState" FontSize="12" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <TextBlock x:Name="RearLeftTemp" Text="--°" HorizontalAlignment="Right" FontFamily="{StaticResource DigitFont}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource MutedBrush}"/>
+                            <TextBlock x:Name="RearLeftTemp" Text="--°" HorizontalAlignment="Right" FontFamily="{StaticResource DigitFont}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/>
                         </Grid>
-                        <Grid Width="108" Height="10" Margin="0,4,0,0" Background="{StaticResource ProgressTrackBrush}">
+                        <Grid Width="108" Height="10" Margin="0,4,0,0" Background="{DynamicResource ProgressTrackBrush}">
                             <Rectangle x:Name="RearLeftBar" Width="0" HorizontalAlignment="Left"/>
-                            <Rectangle Style="{StaticResource LimitTick}"/>
+                            <Rectangle Style="{StaticResource LimitTick}" Fill="{DynamicResource TextBrush}"/>
                         </Grid>
                     </StackPanel>
                 </Border>
 
                 <Border x:Name="RearRightCard" Grid.Row="2" Grid.Column="2"
-                        Background="{StaticResource CardBrush}"
-                        BorderBrush="{StaticResource CardBorderBrush}"
+                        Background="{DynamicResource CardBrush}"
+                        BorderBrush="{DynamicResource CardBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="8"
                         Padding="9,5,9,7">
                     <StackPanel>
                         <Grid>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="RR" Foreground="{StaticResource AccentBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <TextBlock Text="RR" Foreground="{DynamicResource AccentBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
                                 <TextBlock x:Name="RearRightState" FontSize="12" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <TextBlock x:Name="RearRightTemp" Text="--°" HorizontalAlignment="Right" FontFamily="{StaticResource DigitFont}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource MutedBrush}"/>
+                            <TextBlock x:Name="RearRightTemp" Text="--°" HorizontalAlignment="Right" FontFamily="{StaticResource DigitFont}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/>
                         </Grid>
-                        <Grid Width="108" Height="10" Margin="0,4,0,0" Background="{StaticResource ProgressTrackBrush}">
+                        <Grid Width="108" Height="10" Margin="0,4,0,0" Background="{DynamicResource ProgressTrackBrush}">
                             <Rectangle x:Name="RearRightBar" Width="0" HorizontalAlignment="Left"/>
-                            <Rectangle Style="{StaticResource LimitTick}"/>
+                            <Rectangle Style="{StaticResource LimitTick}" Fill="{DynamicResource TextBrush}"/>
                         </Grid>
                     </StackPanel>
                 </Border>
             </Grid>
 
             <!-- Balance: the marker moves toward the axle-slip side that leads. -->
-            <Grid Width="266" Height="10" Margin="0,12,0,0" Background="{StaticResource ProgressTrackBrush}">
-                <Rectangle Width="2" HorizontalAlignment="Center" Fill="{StaticResource MutedBrush}"/>
+            <Grid Width="266" Height="10" Margin="0,12,0,0" Background="{DynamicResource ProgressTrackBrush}">
+                <Rectangle Width="2" HorizontalAlignment="Center" Fill="{DynamicResource MutedBrush}"/>
                 <Rectangle x:Name="BalanceMarker" Width="12" HorizontalAlignment="Center">
                     <Rectangle.RenderTransform>
                         <TranslateTransform x:Name="BalanceShift"/>
@@ -145,8 +144,8 @@
                 </Rectangle>
             </Grid>
             <Grid Margin="0,4,0,0">
-                <TextBlock Text="OVER" Foreground="{StaticResource SecondaryBrush}" FontSize="11"/>
-                <TextBlock Text="UNDER" HorizontalAlignment="Right" Foreground="{StaticResource SecondaryBrush}" FontSize="11"/>
+                <TextBlock Text="OVER" Foreground="{DynamicResource SecondaryBrush}" FontSize="11"/>
+                <TextBlock Text="UNDER" HorizontalAlignment="Right" Foreground="{DynamicResource SecondaryBrush}" FontSize="11"/>
             </Grid>
         </StackPanel>
     </Border>

@@ -3,8 +3,8 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:fh6="clr-namespace:Fh6Hud"
                  Title="FH6 HUD Laps">
-    <Border Background="{StaticResource PanelBrush}"
-            BorderBrush="{StaticResource PanelBorderBrush}"
+    <Border Background="{DynamicResource PanelBrush}"
+            BorderBrush="{DynamicResource PanelBorderBrush}"
             BorderThickness="1"
             CornerRadius="11"
             Padding="12,8">
@@ -18,16 +18,16 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <TextBlock x:Name="LapText" Text="LAP --" Foreground="{StaticResource AccentBrush}" FontSize="12" FontWeight="Bold"/>
-            <TextBlock x:Name="PositionText" Foreground="{StaticResource TextBrush}" FontSize="12" FontWeight="Bold" HorizontalAlignment="Right"/>
+            <TextBlock x:Name="LapText" Text="LAP --" Foreground="{DynamicResource AccentBrush}" FontSize="12" FontWeight="Bold"/>
+            <TextBlock x:Name="PositionText" Foreground="{DynamicResource TextBrush}" FontSize="12" FontWeight="Bold" HorizontalAlignment="Right"/>
 
-            <TextBlock x:Name="CurrentText" Grid.Row="1" Text="-:--.--" FontFamily="{StaticResource DigitFont}" FontSize="26" FontWeight="Bold" Foreground="{StaticResource TextBrush}" HorizontalAlignment="Right"/>
-            <TextBlock x:Name="DeltaText" Grid.Row="2" Text="--.--" FontFamily="{StaticResource DigitFont}" FontSize="26" FontWeight="Bold" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right"/>
+            <TextBlock x:Name="CurrentText" Grid.Row="1" Text="-:--.--" FontFamily="{StaticResource DigitFont}" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" HorizontalAlignment="Right"/>
+            <TextBlock x:Name="DeltaText" Grid.Row="2" Text="--.--" FontFamily="{StaticResource DigitFont}" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Right"/>
 
-            <TextBlock Grid.Row="3" Text="LAST" Foreground="{StaticResource MutedBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
-            <TextBlock x:Name="LastText" Grid.Row="3" Text="-:--.--" FontFamily="{StaticResource DigitFont}" FontSize="16" FontWeight="Bold" Foreground="{StaticResource SecondaryBrush}" HorizontalAlignment="Right"/>
-            <TextBlock Grid.Row="4" Text="BEST" Foreground="{StaticResource MutedBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
-            <TextBlock x:Name="BestText" Grid.Row="4" Text="-:--.--" FontFamily="{StaticResource DigitFont}" FontSize="16" FontWeight="Bold" Foreground="{StaticResource SecondaryBrush}" HorizontalAlignment="Right"/>
+            <TextBlock Grid.Row="3" Text="LAST" Foreground="{DynamicResource MutedBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+            <TextBlock x:Name="LastText" Grid.Row="3" Text="-:--.--" FontFamily="{StaticResource DigitFont}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource SecondaryBrush}" HorizontalAlignment="Right"/>
+            <TextBlock Grid.Row="4" Text="BEST" Foreground="{DynamicResource MutedBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+            <TextBlock x:Name="BestText" Grid.Row="4" Text="-:--.--" FontFamily="{StaticResource DigitFont}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource SecondaryBrush}" HorizontalAlignment="Right"/>
         </Grid>
     </Border>
 </fh6:PanelWindow>
